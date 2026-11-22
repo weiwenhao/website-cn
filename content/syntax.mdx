@@ -14,7 +14,9 @@ fn main() { // fn 用于函数声明，main 函数作为程序的执行入口
 
 这个程序的功能是在控制台输出 `hello world`
 
-> 只有 fn、import、var、const、type 这几种语句可以直接在文件顶层声明，并具有全局作用域，能够被其他模块进行引用，其他语句，如 if、for、return 等只能在函数作用域内进行声明。 
+除了 .n 以外，nax 还支持以 .x 作为扩展名称的 X 模式源码，在后续的 X 模式章节介绍。
+
+> 只有 fn、import、var、const、type、errdef、test 这几种语句可以直接在文件顶层声明，并具有全局作用域，添加 pub 后能够被其他模块进行引用，其他语句，如 if、for、return 等只能在函数作用域内进行声明。 
 
 ```nax
 import fmt
@@ -25,6 +27,8 @@ const PI = 3.14
 
 type global_t = int
 
+errdef NOT_FOUND
+
 fn main() {
 	var localv = 2
 	type local_t = int
@@ -34,6 +38,10 @@ fn main() {
 
 	for true {
 	}
+}
+
+test 'global_v' {
+	assert(global_v == 1)
 }
 
 if true { // x 不允许在全局作用域中声明 if 语句
