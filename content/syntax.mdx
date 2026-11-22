@@ -89,13 +89,13 @@ i16 f3 // x 变量声明必须赋值
 string bar = '' // v 请使用这种方式声明一个空的字符串
 
 [int] baz = [] // v 声明空 vec
-var baz2 = vec_new<string>('default value', 10) // 方式 2
+var baz2 = vec<string>.new('default value', 10) // 方式 2
 
 {float} s = {} // v 声明空 set
-var s = set_new<float>() // v 方式2
+var s = set<float>.new() // v 方式2
 
 {string:float} m = {} // v 声明空 map
-var m = map_new<string,float>() // v 方式2
+var m = map<string,float>.new() // v 方式2
 
 (int,bool,bool) t = (1, true, false) // v 定义 tuple， 使用方式 t[0], t[1], t[2]
 
@@ -128,6 +128,18 @@ union_test u = null
 
 // 方式 3 any
 any s3 = null // any 是一种特殊类型的 union,默认包含任意类型
+```
+
+全局变量
+
+```nax
+var global_v = 1 // v 全局变量的初始值在编译时计算
+var foo = global_v + 1 // x 不允许引用其他全局变量
+var bar = sum(1, 2) // x 不允许调用函数
+
+string s = '' // v string、vec、map、set 类型的全局变量只能初始化为空值
+vec<int> list = [] // v
+var list2 = [1, 2, 3] // x
 ```
 
 ## 常量
