@@ -1347,6 +1347,45 @@ type nullable2 = int|bool|null|string
 nullable2 bar2 = bar // v, nullable2 包含更大的类型范围
 ```
 
+### tagged union
+
+使用 union 关键字可以声明 tagged union，每个成员都需要声明类型和名称
+
+```nax
+type shape = union{
+    int circle
+    (int, int) rectangle
+    void point
+}
+
+fn main() {
+    shape s = shape.rectangle(1, 2)
+    shape p = shape.point // void 成员不需要参数
+
+    if s is shape.rectangle(w, h) { // 类型检查的同时进行解构
+        println(w * h)
+    }
+
+    var name = match p {
+        is shape.circle r -> 'circle'
+        is shape.rectangle -> 'rectangle'
+        is shape.point -> 'point' // 没有默认分支时需要匹配所有成员
+    }
+}
+```
+
+tagged union 同样支持泛型参数
+
+```nax
+type result<T> = union{
+    T some
+    void none
+}
+
+var r = result<int>.some(12)
+r = result.none
+```
+
 ## 接口
 
 声明方式
