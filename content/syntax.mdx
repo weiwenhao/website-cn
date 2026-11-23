@@ -2144,6 +2144,28 @@ fn main() {
 }
 ```
 
+### 选择性导入
+
+使用 `.{}` 可以从模块中导入指定的声明，导入后可以直接使用
+
+```nax
+import "user.n".{create_user, user_t as person_t}
+
+fn main() {
+    person_t u = create_user('alice')
+}
+```
+
+使用 `as *` 则会导入模块中所有的 pub 声明
+
+```nax
+import "user.n" as *
+
+fn main() {
+    var u = create_user('alice')
+}
+```
+
 ## 包管理
 
 nax 安装包中内置了 npkg 程序作为包管理软件，npkg 需要配合 package.toml 进行使用。
