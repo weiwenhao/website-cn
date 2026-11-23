@@ -495,9 +495,9 @@ var str = `hello world`
 | vec      | heap  | `[T]`              | `[int] list = [1, 2, 3]`           | 动态数组                          |
 | map      | heap  | `{T:T}`            | `{int:string} m = {1:'a'}`         | map 可以使用 for 迭代遍历             |
 | set      | heap  | `{T}`              | `{int} s = {1, 2, 3}`              | 集合                            |
-| tup      | heap  | `(T)`              | `(int, bool) t = (1, true)`        | 元组                            |
+| tup      | stack | `(T)`              | `(int, bool) t = (1, true)`        | 元组                            |
 | function | heap  | `fn(T):T`          | `fn(int,int):int f = fn(a,b){...}` | 函数类型                          |
-| channel  | heap  | `chan<T>`          | `var c = chan_new<T>()`            | 通信管道                          |
+| channel  | heap  | `chan<T>`          | `var c = chan<T>.new()`            | 通信管道                          |
 | struct   | stack | `struct {T field}` | `struct{}`                         | 结构体                           |
 | array    | stack | `[T;n]`            | `[int;3] a = [1,2,3]`              | 固定长度数组                        |
 
@@ -505,12 +505,14 @@ var str = `hello world`
 
 | 类型名称   | 说明                                                                    | 示例                                    |
 | ------ | --------------------------------------------------------------------- | ------------------------------------- |
-| self   | 结构体方法中引用自身,只能在 fn extend 中使用                                          |                                       |
-| ptr    | 安全指针，不允许为null                                                         | `ptr<person> p = new person()`        |
+| self   | 结构体方法中引用自身,需要作为方法的第一个参数声明                                         | `fn person.hello(self)`               |
+| ref    | 安全指针，不允许为null                                                         | `ref<person> p = new person()`        |
 | anyptr | unsafe int 指针，等同于 uintptr, 常用于和 c 语言交互和 unsafe 转换。                    | 除了 float 外，任何类型都可以通过 as 转换为 anyptr 类型 |
-| rawptr | unsafe 可空指针，使用 `&` load addr 语法可以获得 rawptr，使用 `*` indirect addr 可以解引用 | `rawptr<int> len_ptr = &len`          |
+| ptr    | unsafe 可空指针，使用 `&` load addr 语法可以获得 ptr，使用 `*` indirect addr 可以解引用    | `ptr<int> len_ptr = &len`             |
 | union  | 联合类型，仅支持通过 type 定义声明                                                  | type number = float\|int              |
 | any    | 特殊联合类型，union 了所有类型                                                    |                                       |
+| errset_t | 错误类型，使用 errdef 声明                                                      | `errdef NOT_FOUND`                    |
+| errable | 可能抛出错误的返回值类型，`T!` 等同于 `errable<T,errset_t>`                          | `fn find():int!`                      |
 
 ## 类型操作
 
