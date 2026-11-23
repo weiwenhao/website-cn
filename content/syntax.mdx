@@ -2073,7 +2073,7 @@ fn max<T>(T a, T b):T {
 
 ## 模块
 
-模块是 nax 中组织代码基本单位。每个 `.n` 文件都是一个独立的模块。
+模块是 nax 中组织代码基本单位。每个 `.n` 或者 `.x` 文件都是一个独立的模块。
 
 ### main 模块
 
@@ -2114,6 +2114,35 @@ fn main() {
 ```
 
 基于文件的模块导入有着严格的路径限制，仅仅支持相对路径，并且不支持使用 `./` 或者 `../` 引入。因此 import 文件只能 import 当前目录或者子目录中的模块，无法 import 父目录中的模块。
+
+### pub
+
+只有使用 pub 声明的 fn、var、const、type 以及 method 才能被其他模块引用
+
+```nax
+// user.n
+errdef NOT_FOUND // errdef 不需要 pub 也可以被其他模块引用
+
+pub type user_t = struct{
+    string name
+}
+
+pub fn create_user(string name):user_t {
+    return user_t{name: name}
+}
+
+fn check(string name):bool { // 没有 pub，只能在 user.n 中使用
+    return name != ''
+}
+
+// main.n
+import "user.n"
+
+fn main() {
+    var u = user.create_user('alice') // v
+    var ok = user.check('alice') // x undefined: user.check
+}
+```
 
 ## 包管理
 
