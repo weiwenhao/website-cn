@@ -2292,9 +2292,9 @@ import rand_v2
 
 除了 nax 内置的 libc/libuv 库以外，我们也可以在 package.toml 引用其他的静态库文件，编译器会自动链接相关架构的静态库文件。在 nax 代码中通过 `#linkid` 标签声明对应的函数模板并调用即可。链接器会自动进行正确的链接。
 
-不仅仅是 C 语言，只要是能够生成静态库的编程语言，nax 都能够方便的与之交互。但 nax 是基于 musl libc 进行静态编译的，所以静态库也需要基于 musl libc 进行纯 static 编译。推荐使用 musl-gcc 组件来编译静态库。
+不仅仅是 C 语言，只要是能够生成静态库的编程语言，nax 都能够方便的与之交互。但在 linux 中 nax 是基于 musl libc 进行静态编译的，所以静态库也需要基于 musl libc 进行纯 static 编译。推荐使用 musl-gcc 组件来编译静态库。
 
-由于 nax 可以自定义链接器和链接参数，所以也可以通过链接参数进行静态库的引用，如
+nax 默认使用内置的 ELF/Mach-O/COFF 链接器，但也可以自定义链接器和链接参数，所以也可以通过链接参数进行静态库的引用，如
 
 ```sh
 nax build --ld '/usr/bin/ld' --ldflags '-nostdlib -static -lm -luv' main.n
@@ -2339,17 +2339,19 @@ fn sleep(int second)
 ```nax
 // zlib.n
 #linkid gzopen
-fn gzopen(anyptr fname, anyptr mode):anyptr
+pub fn gzopen(anyptr fname, anyptr mode):anyptr
 
 // main.n
-import zlib
+import 'zlib.n'
 import libc
+
+errdef GZOPEN_FAILED 'failed to open gzip file'
 
 fn main() {
     var output = "output.gz"
-    var gzfile = zlib.gzopen(output.to_cstr(), "wb".to_cstr())
+    var gzfile = zlib.gzopen(output.to_cstr() as anyptr, "wb".to_cstr() as anyptr)
     if gzfile == null {
-        throw errorf("failed to open gzip file")
+        throw GZOPEN_FAILED
     }
     // ...
 }
@@ -2362,7 +2364,7 @@ nax 与 C 语言的类型映射关系
 | nax 类型   | C 类型             | 说明                                             |
 | ----------- | ---------------- | ---------------------------------------------- |
 | anyptr      | uintptr          | 通用指针类型                                         |
-| `rawptr<T>` | T*               | 类型化指针                                          |
+| `ptr<T>`    | T*               | 类型化指针                                          |
 | i8/u8       | int8_t/uint8_t   | 8位整型                                           |
 | i16/u16     | int16_t/uint16_t | 16位整型                                          |
 | i32/u32     | int32_t/uint32_t | 32位整型                                          |
@@ -2380,11 +2382,11 @@ nax 与 C 语言的类型映射关系
 import libc
 
 var str = "hello"
-libc.cstr ptr = str.to_cstr()  // 获取字符串地址
-string str2 = ptr.to_string() // cstr 转换为 nax 字符串
+libc.cstr cs = str.to_cstr()  // 获取字符串地址
+string str2 = cs.to_string() // cstr 转换为 nax 字符串
 
-// 获取 rawptr 类型
-rawptr<tm_t> time_ptr = &time_info
+// 获取 ptr 类型
+ptr<tm_t> time_ptr = &time_info
 
 // 获取 anyptr 类型
 // 任何 nax 类型(除了浮点型)都可以转换为 anyptr 类型
@@ -2393,7 +2395,7 @@ anyptr c_ptr = time_info as anyptr
 
 ### 注意事项
 
-- c 语言是内存不安全的，所以需要格外注意内存相关问题。使用 rawptr 和 anyptr 可以轻易的绕开 nax 编程语言的安全检查
+- c 语言是内存不安全的，所以需要格外注意内存相关问题。使用 ptr 和 anyptr 可以轻易的绕开 nax 编程语言的安全检查
 - nax 编程语言是基于协作式调度的，当调用阻塞的 c 函数，如 sleep、read、write 等，会导致 nax 调度器阻塞。调度器阻塞会导致其他协程无法运行，并且无法进行 GC 处理。
 
 ## 格式化
