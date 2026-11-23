@@ -1063,15 +1063,17 @@ var size = @sizeof(t2) // vec header size = 48byte
 throw 语法使用示例
 
 ```nax
-// x 错误使用方式, can't use throw stmt in a fn without an errable! declaration. example: fn rem(...):void!
+errdef DIVISOR_ZERO 'divisor cannot zero' // errdef 用于声明错误，错误描述可以省略
+
+// x 错误使用方式, can't use throw stmt in a fn without an errable! declaration. example: fn rem(...):int!
 fn rem(int dividend, int divisor):int {
-	throw errorf('....')
+	throw DIVISOR_ZERO
 }
 
 // v 正确使用方式, 函数必须声明包含 errable(!), 使用 `!` 符号表示函数可能抛出错误
 fn rem(int dividend, int divisor):int! {
 	if divisor == 0 {
-		throw errorf('divisor cannot zero')
+		throw DIVISOR_ZERO
 	}
 	return dividend % divisor
 }
@@ -1080,30 +1082,27 @@ fn rem(int dividend, int divisor):int! {
 可以使用 catch 语法捕获错误
 
 ```nax
-var result = rem(10, 0) catch e { // e 实现了 throwable interface, 可以调用相关 method
-    println(e.msg())
+var result = rem(10, 0) catch e { // e 的类型是 errset_t，此时 e == DIVISOR_ZERO
+    println(e.msg()) // divisor cannot zero
     1 // catch body 的最后一行表达式具备值传递的效果，可以将 1 赋值给 result
 }
 ```
 
-也可以使用 try catch 来捕获多行表达式错误
+catch 只会捕获紧跟在它前面的函数调用
 
 ```nax
-try {
-    var a = 1
-    var b = a + 1
-    rem(10, 0)
-    var c = a + b
-} catch e { // e 实现了 throwable interface, 可以调用相关 method
-    println('catch err:', e.msg())
+var result = rem(rem(10, 0), 3) catch e { // rem(10, 0) 的错误不会被这里捕获，而是继续向上传递
+    0
 }
 ```
 
 error 如果没有被捕获，会随着函数调用栈向上传递，直到被协程调度器捕获并退出程序。
 
 ```nax
+errdef BAR_FAILED 'error in bar'
+
 fn bar():void! {
-    throw errorf('error in bar')
+    throw BAR_FAILED
 }
 
 fn foo():void! {
@@ -1118,32 +1117,33 @@ fn main():void! {
 编译并运行会得到错误追踪栈
 
 ```nax
-coroutine 'main' uncaught error: 'error in bar' at nax-test/main.n:2:22
+coroutine 'main' uncaught error: main.BAR_FAILED at nax-test/main.n:4:20
 stack backtrace:
 0:	main.bar
-		at nax-test/main.n:2:22
+		at nax-test/main.n:4:20
 1:	main.foo
-		at nax-test/main.n:6:11
+		at nax-test/main.n:8:8
 2:	main.main
-		at nax-test/main.n:10:11
+		at nax-test/main.n:12:8
 ```
 
-> main 函数作为程序统一入口默认会添加 `errable(!)` ，不需要额外声明
+> .n 文件中的 main 函数作为程序统一入口默认会添加 `errable(!)` ，不需要额外声明
 
 ### 设计思路
 
-nax 的错误处理是基于类似 Rust 的 `Result<T,E>` 的设计思路，但是实际表现和语法 api 设计上更加贴近 try + catch + throw 的模式。
+nax 的错误处理是基于类似 Rust 的 `Result<T,E>` 的设计思路，但是实际表现和语法 api 设计上更加贴近 throw + catch 的模式。
 
 与 Rust 进行类比
 
 ```nax
+errdef DIVISOR_ZERO 'divisor cannot zero'
 
-// int! 等同于 rust 中的 Result<int,err>
+// int! 等同于 rust 中的 Result<int,errset_t>
 // int? 等同于 rust 中的 Option<int>
 fn rem(int dividend, int divisor):int! {
 	if divisor == 0 {
-		// 等同于 return Err('xxx')
-		throw errorf('divisor cannot zero')
+		// 等同于 return Err(DIVISOR_ZERO)
+		throw DIVISOR_ZERO
 	}
 	
 	// 等同于 return Ok(xxx)
@@ -1173,33 +1173,71 @@ fn main() {
 
 由于 nax 会自动进行错误解构并向上传递，所以在大多数时候并不需要每一个层级都进行错误处理，仅仅在真的需要的时候进行 catch 处理。
 
-### throwable
+### errdef
 
-throwable 是内置的 interface，throw 关键字后面的表达式必须实现该 interface。
+errdef 声明的错误类型是 errset_t，可以使用 == 或者 match 判断具体的错误
 
 ```nax
-import fmt
+errdef NOT_FOUND 'not found'
+errdef TIMEOUT // 没有错误描述
 
-type throwable = interface{  
-    fn msg():string  
-}  
-  
-type errort:throwable = struct{  
-    string message  
-    bool is_panic  
-}  
-  
-fn errort.msg():string {  
-    return self.message  
-}  
-  
-fn errorf(string format, ...[any] args):ptr<errort> {  
-    var msg = fmt.sprintf(format, ...args)  
-    return new errort(message = msg)  
+fn main() {
+	errdef CLOSED // x errdef 只能在模块顶层声明
+
+	var e = NOT_FOUND
+	println(e == NOT_FOUND) // true
+	println(e) // main.NOT_FOUND
+	println(e.msg()) // not found
+	println(TIMEOUT.msg()) // main.TIMEOUT，没有错误描述时返回错误名称
+
+	var code = match e {
+		NOT_FOUND -> 404
+		_ -> 500
+	}
 }
 ```
 
-内置函数 errorf 的返回值是 errort 类型，该类型实现了 throwable 接口，所以 errorf 函数可以用于 throw 关键字。基于 throwable 接口，我们可以更加灵活的定义 error 的类型。
+### errable
+
+`T!` 等同于 `errable<T,errset_t>`，通过 errable 也可以使用其他类型作为错误
+
+```nax
+fn parse(int at):errable<int,string> {
+	if at < 0 {
+		throw 'negative position'
+	}
+	return at * 2
+}
+
+fn main() {
+	var a = parse(-1) catch msg { // msg 的类型是 string
+		println(msg) // negative position
+		-1
+	}
+}
+```
+
+错误只会向上传递到错误类型相同的函数中，其他情况需要使用 catch 进行处理
+
+```nax
+errdef BAD_POSITION
+
+fn load(int at):int! {
+	return parse(at) // x parse 的错误类型是 string，无法传递到 load 中
+}
+
+fn load2(int at):int! {
+	var v = parse(at) catch msg {
+		throw BAD_POSITION // v 转换为 errset_t 后再抛出
+	}
+	return v
+}
+
+fn read():int {
+	return parse(1) // x read 没有声明 errable，需要使用 catch 处理错误
+}
+```
+
 ### panic
 
 panic 是一种特殊错误类型，panic 不会随着函数调用链自动传递，而是会直接导致程序崩溃退出。 最常见如索引越界
@@ -1211,17 +1249,20 @@ var a = list[4]
 
 编译并运行会得到错误
 
-`coroutine 'main' panic: 'index out of vec [4] with length 3' at nax-test/main.n:3:18`
+`panic: 'index out of range [4] with length 3' at nax-test/main.n:3:18`
 
-panic 也可以 catch 或者 try catch 捕获，但是由于 panic 不会沿着调用链传递，所以必须立刻捕获而不能在调用链的上层函数中进行捕获
+索引越界、map 访问和 as 断言产生的 panic 可以使用 catch 捕获，但是由于 panic 不会沿着调用链传递，所以必须立刻捕获而不能在调用链的上层函数中进行捕获
 
 ```nax
 // panic 捕获方式与 error 相同
-var a = list[4] catch e {
+var a = list[4] catch e { // e == INDEX_OUT_OF_RANGE
     println(e.msg())
+    -1
 }
 
-// 使用内置函数 panic 函数可以手动抛出 panic
+// map 访问失败时 e == KEY_NOT_FOUND，as 断言失败时 e == TYPE_ASSERT_FAILED
+
+// 使用内置函数 panic 函数可以手动抛出 panic，这种 panic 无法被捕获
 panic('failed')
 ```
 
