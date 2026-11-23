@@ -257,7 +257,7 @@ for k,v in m {
 遍历 channel
 
 ```nax
-// example: var ch = chan_new<int>()
+// example: var ch = chan<int>.new()
 // yield 直到 ch.recv() 收到消息唤醒当前 coroutine
 for v in ch {
     println('recv v ->', v)  
