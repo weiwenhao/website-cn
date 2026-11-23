@@ -1417,11 +1417,11 @@ type rectangle: measurable<i64> = struct{
     i64 height  
 }  
 
-fn rectangle.area():i64 {  
+fn rectangle.area(self):i64 {  
     return self.width * self.height  
 }
 
-fn rectangle.perimeter():i64 {  
+fn rectangle.perimeter(self):i64 {  
     return 2 * (self.width + self.height)  
 }
 ```
@@ -1444,7 +1444,7 @@ fn main() {
 }
 ```
 
-传递的参数如果是 ptr，将会自动解构 ptr 包含的类型是否实现了 measurable，type 可以实现多个 interface，多个 interface 之间使用 `,` 分隔
+传递的参数如果是 ref，将会自动解构 ref 包含的类型是否实现了 measurable，type 可以实现多个 interface，多个 interface 之间使用 `,` 分隔
 
 ```nax
 type measurable<T> = interface{  
@@ -1460,13 +1460,13 @@ type rectangle: measurable<i64>,updatable = struct{
     i64 width  
     i64 height  
 }
-fn rectangle.area():i64 {  
+fn rectangle.area(self):i64 {  
     return self.width * self.height  
 }  
-fn rectangle.perimeter():i64 {  
+fn rectangle.perimeter(self):i64 {  
     return 2 * (self.width + self.height)  
 }  
-fn rectangle.update(i64 i) {  
+fn rectangle.update(*self, i64 i) {  
    self.width = i  
    self.height = i  
 }
@@ -1481,8 +1481,8 @@ fn use_com(combination c):int {
         s.unique()  
         return 1  
     }  
-    if c is ptr<square> s {  
-        // auto as: var s = c as ptr<square>  
+    if c is ref<square> s {  
+        // auto as: var s = c as ref<square>  
         s.unique()  
         return 2  
     }  
@@ -1493,7 +1493,7 @@ fn use_com(combination c):int {
 fn use_com(combination c):int {  
     return match c {  
         is square -> 10  
-        is ptr<square> -> 20  
+        is ref<square> -> 20  
         _ -> 0  
     }  
 }
@@ -1502,8 +1502,8 @@ fn use_com(combination c):int {
 interface 支持 nullable
 
 ```nax
-fn use(testable? test) {  
-    if (test is testable v) { // var v = test as testable  
+fn use(testable? t) {  
+    if (t is testable v) { // var v = t as testable  
         println('testable value is', v.nice())  
     } else {  
         println('test not testable')  
@@ -1547,14 +1547,14 @@ type combination: measurable<i64> = interface{
   
 type square:combination = i64  
   
-fn square.area():i64 {  
+fn square.area(*self):i64 {  
     i64 length = *self as i64  
     return length * length  
 }  
-fn square.perimeter():i64 {  
+fn square.perimeter(*self):i64 {  
     return (*self * 4) as i64  
 }  
-fn square.to_str():string {  
+fn square.to_str(*self):string {  
     return 'hello world'  
 }
 
