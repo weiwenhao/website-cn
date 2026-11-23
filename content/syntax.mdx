@@ -2223,6 +2223,38 @@ import rand.utils.seed as s    // 自定义模块名称
 - 项目依赖（dependencies 中定义的三方包）
 - 标准库
 
+### 目录模块
+
+在启用了包管理的项目中，同一个目录下的多个文件可以通过 mod 声明合并为一个模块，模块中的文件可以直接引用彼此的声明
+
+```nax
+// myproject/utils/utils.n
+mod utils // mod 必须是文件的第一条语句，并且和目录名称保持一致
+
+pub fn seed():int {
+    return base() * 2
+}
+
+// myproject/utils/base.n
+mod utils
+
+fn base():int { // 同一个模块中不需要 pub 也可以引用
+    return 21
+}
+```
+
+使用时导入目录即可
+
+```nax
+import myproject.utils
+
+fn main() {
+    println(utils.seed()) // 42
+}
+```
+
+> 目录模块需要包含和目录同名的入口文件，例如 utils/utils.n。项目根目录中的文件则使用 mod myproject 声明，也就是 package.toml 中的 name。没有 mod 声明的文件仍然是独立的文件模块。
+
 ### 跨平台支持
 
 可以通过文件名区分当前文件的应用平台，例如当使用 `import syscall` 时，会按以下顺序查找导入的模块
