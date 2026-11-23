@@ -810,8 +810,9 @@ bool b2 = 'a' < 'b'          // true
 // 获取字符串长度
 int len = s1.len()
 
-// 通过索引访问和修改
-s1[0] = 72  // 将第一个字符修改为 'H'（ASCII 码 72）
+// 通过索引访问
+u8 first = s1[0] // 'h' 的 ASCII 码 104
+s1[0] = 72  // x 字符串不允许修改
 
 // 字符串与字节数组转换
 [u8] bytes = s1 as [u8]
@@ -867,16 +868,16 @@ vec 是 nax 的内置动态数组类型，支持动态扩容，存储在堆上�
 vec<int> list2 = [1, 2, 3]    // 语法 2：使用 vec<T> 声明
 
  // 创建空 vec, 其中第一个参数是初始化的默认类型
-var list3 = vec_new<int>(0, 10)
+var list3 = vec<int>.new(0, 10)
 
 // 初始化字符串数组，默认值是 string
-var list7 = vec_new<string>("hello", 10) 
+var list7 = vec<string>.new("hello", 10) 
 
-// 类似 vec_new，并根据默认参数类型自动推导
+// 类似 vec<T>.new，并根据默认参数类型自动推导
 var list5 = [0;10]
 
 // 指定 cap 初始化, len = 0
-var list6 = vec_cap<int>(10)
+var list6 = vec<int>.cap_of(10)
 
 // 自动推导空 vec 类型
 [int] list4 = []
@@ -907,6 +908,15 @@ for index,value in list {
 }
 ```
 
+vec 在赋值和传参时会拷贝 vec 本身，但是元素数据仍然共享
+
+```nax
+var a = [1, 2]
+var b = a
+b[0] = 9 // a[0] 也变为 9
+b.push(3) // b.len() is 3, a.len() is 2
+```
+
 
 ### map
 
@@ -918,7 +928,7 @@ var m3 = {'a': 1, 'b': 2}              // 类型推导
 {string:int} m1 = {'a': 1, 'b': 2}     // 使用 {T:T} 声明
 map<string,int> m2 = {'a': 1, 'b': 2}  // 使用 map<T,T> 声明
 {string:int} empty = {}                // 空 map 声明方式 1
-var empty = map_new<string,int>()      // 空 map 声明方式 2
+var empty = map<string,int>.new()      // 空 map 声明方式 2
 
 // 插入/更新元素
 m1['c'] = 3                   
@@ -926,7 +936,8 @@ m1['c'] = 3
 // 获取元素值时, 如果元素不存在则会产生 panic error，需要通过 catch 拦截 panic
 var v = m1['a']                
 var v2 = m1['a'] catch e {
-	// handle notfound
+	// handle notfound, e == KEY_NOT_FOUND
+	0
 }
 
 m1.del('b')                    // 删除元素
@@ -955,7 +966,7 @@ set<int> s3 = {1, 2, 3}       // 使用 set<T> 声明
 
 // 空集合声明
 {int} empty = {}              
-var empty = set_new<int>()     
+var empty = set<int>.new()     
 
 // 基本操作
 s1.add(111)                   // 添加元素
@@ -963,29 +974,24 @@ s1.del(13)                    // 删除元素
 var exists = s1.contains(13)  // 检查元素是否存在
 
 var found = {1, 2, 3}.contains(2)  // 支持方法链式调用
-
-// 遍历
-for v in s1 {
-    println(v)
-}
 ```
 
 ### tup
 
-tuple 是 nax 的内置类型，用于将一组不同类型的数据聚合在一个结构中。tuple 存储在堆上，在栈上只保存指针。
+tuple 是 nax 的内置类型，用于将一组不同类型的数据聚合在一个结构中。tuple 和 struct 一样默认存储在栈上。
 
 
 ```nax
-var tup = (1, 1.1, true) // v 声明并赋值，多个元素使用逗号分隔
+var t = (1, 1.1, true) // v 声明并赋值，多个元素使用逗号分隔
 
-var tup = (1) // x tuple 中至少需要包含两个元素，否则无法区分是表达式还是 tup
+var t = (1) // x tuple 中至少需要包含两个元素，否则无法区分是表达式还是 tup
 
-var foo = tup[0] // v index 0 表示 tuple 中的第一个元素，以此类推
+var foo = t[0] // v index 0 表示 tuple 中的第一个元素，以此类推
 
-// x tuple 中的元素访问不允许出现表达式，只允许通过 int 字面量访问
-var foo = tup[1 + 1]
+// x tuple 中的元素访问不允许使用变量，只允许通过 int 常量访问
+var foo = t[i]
 
-tup[0] = 2 // v 修改 tuple 中的值
+t[0] = 2 // v 修改 tuple 中的值
 ```
 
 tup 支持解构赋值
@@ -1029,7 +1035,7 @@ arr 是定长数组，和 c 语言中的数据结构一致。
 [u8;3] array = [1, 2, 3] // 声明一个长度为 3，元素为 u8 类型的数组
 array[0] = 12
 array[1] = 24
-var a = array[7]
+var a = array[2]
 ```
 
 arr 默认在栈上或者数据结构中进行内存分配，vec 则在堆上进行分配。从 size 计算上可以体现
@@ -1045,7 +1051,7 @@ type t2 = struct {
     [u8] list
 }
 
-var size = @sizeof(t2) // vec is pointer size = 8byte
+var size = @sizeof(t2) // vec header size = 48byte
 ```
 
 和 c 语言不同的一点是，在 nax 中使用 array 作为参数时基于值传递。
