@@ -529,8 +529,8 @@ type person_t = struct{
 type node_t = struct{
 	int id
 	[node_t] children // v 使用动态数组或者指针嵌套引用类型
-	rawptr<node_t> next // v 通过裸指针引用
-	ptr<node_t>? next // v 指针+nullable 引用
+	ptr<node_t> next // v 通过裸指针引用
+	ref<node_t>? next // v 指针+nullable 引用
 	node_t next // x 循环引用
 	[node_t;2] foo // x 循环引用
 	node2_t bar // x 循环引用
@@ -538,7 +538,7 @@ type node_t = struct{
 
 type nullable<T> = T|null // 自定义 union 类型 + 类型参数泛型
 
-type throwable = interface{} // 接口定义，后续有详细介绍
+type measurable = interface{} // 接口定义，后续有详细介绍
 ```
 
 ### 类型转换
@@ -562,13 +562,13 @@ int i = 42.5 as int  // 浮点数转整数
 
 string str = bytes as string // vec<u8> 转换为 字符串
 
-anyptr ptr = &i as anyptr  // rawptr<int> 转 anyptr
+anyptr ptr = &i as anyptr  // ptr<int> 转 anyptr
 
 type myint = int
 myint foo = 12
 
 int bar = foo as int // myint -> int
-int baz = bar as myint // int -> myint
+myint baz = bar as myint // int -> myint
 ```
 
 字面量在绝大多数场景中支持隐式类型转换，如果无法识别具体类型则默认为 int 或 float 类型。
@@ -590,12 +590,12 @@ nax 支持对内置类型和自定义类型进行 method 扩展。
 
 **内置类型**
 
-支持扩展的内置类型包括：`bool`、`string`、`int`、`int8`、`int16`、`int32`、`int64`、`uint`、`uint8`、`uint16`、`uint32`、`uint64`、`float`、`float32`、`float64`、`chan`、`vec`、`map`、`set`、`tuple`。
+支持扩展的内置类型包括：`bool`、`string`、`int`、`i8`、`i16`、`i32`、`i64`、`uint`、`u8`、`u16`、`u32`、`u64`、`float`、`f32`、`f64`、`chan`、`vec`、`map`、`set`。
 
 **内置类型 extend**
 
 ```nax
-fn string.find_char(u8 char, int after):int {
+fn string.find_char(self, u8 char, int after):int {
     int len = self.len()
     for int k = after; k < len; k += 1 {
         if self[k] == char {
@@ -614,7 +614,7 @@ type square = struct {
     int width
 }
 
-fn square.area():int {
+fn square.area(self):int {
 	// 在类型扩展中使用 self 进行数据引用
     return self.length * self.width
 }
@@ -625,52 +625,47 @@ type box<T> = struct{
 }
 
 // 泛型参数需要和类型声明保持一致
-fn box<T>.area():T{
+fn box<T>.area(self):T{
 	return self.length * self.width
 }
 ```
 
-**self 是什么类型？** self 总是指向堆中的安全指针，所以如果是 string/vec/map 等默认在堆中存储的数据结构，self 的类型和原有类型保持一致。在堆中分配意味着该数据会被 GC 管理，所以是安全的数据。
-
-如果是 struct/int/float 等默认存储在栈上的类型，self 总是引用其安全指针，也就是 `ptr<T>`。那如何调用类型扩展方法？
+**self 是什么类型？** self 需要作为方法的第一个参数进行声明，声明方式决定了 self 的类型
 
 ```nax
-// 对于 string 来说这很简单, string 存储在堆中，所以可以直接进行调用
-var str = 'hello world'
-var c = str.find_char()
+fn square.area(self):int { // self 的类型是 square，调用时会拷贝一份数据
+    return self.length * self.width
+}
 
-// 但是对于标量类型以及结构体来说，则需要使用 new 关键字将数据在堆中分配，比如
-var s = new square(length=5, width=10) // s type is ptr<square>
-var a = s.area() // self is ptr<square>
+fn square.grow(*self) { // self 的类型是 ptr<square>，可以修改原始数据
+    self.length += 1
+}
+
+fn square.scale(&self) { // self 的类型是 ref<square>，总是指向堆中的安全指针
+    self.width *= 2
+}
+
+fn square.unit():square { // 没有声明 self 时是静态方法
+    return square{length: 1, width: 1}
+}
 ```
 
-**但如果有一个在栈上分配的数据类型想要调用类型扩展函数怎么办？**
+那如何调用类型扩展方法？
 
 ```nax
-var s = square{}
+var s = square{length: 5, width: 10}
+var a = s.area() // v
+s.grow() // v 栈上的数据会自动获取地址，等同于 (&s).grow()
+s.scale() // x &self 只能通过堆中分配的数据调用
 
-// 如果 method 不会进行跨线程引用，也许我们可以通过 as 转换出一个非安全的指针欺骗编译器
-(&s as anyptr as ptr<square>).area()
+var s2 = new square(length = 5, width = 10) // s2 type is ref<square>
+s2.scale() // v
+s2.grow() // v
 
-// 我们也可以使用内置的宏 @ula(unsafe load addr)，这个宏做了上面的类型转换
-@ula(s).area()
-
-// 如果我们希望内存安全的同时也不想调用 new 关键字进行堆分配呢？
-// 那我们还能使用 @sla(safe load addr) 宏，其会触发简单的逃逸分析，将 s 默认在堆中分配。
-@sla(s).area() 
+var s3 = square.unit() // v 静态方法通过类型名称调用
 ```
 
-但到处都是 @sla 宏会让人有些烦躁，所以最终我们可以这样！
-
-```nax
-var s = square{}
-
-s.area() // v eq @sla(s).area()
-```
-
-是的，对于栈上的数据类型调用 method 时，会自动添加 @sla 宏。但这不够智能，这是一种妥协的方式，会这么妥协的原因是后续会基于逃逸分析进行更加智能且安全的 auto @sla。 
-
-上述的文档有些冗长，但是希望使用者能够记住，在 method 中的 self 关键字总是一个安全的指向堆中的指针(当然 @ula 除外)。
+*self 得到的 ptr<square> 是 unsafe 的指针，如果 method 中需要保存 self，比如在其他协程中使用，请使用 &self 进行声明。
 
 
 
