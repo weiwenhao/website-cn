@@ -1911,11 +1911,11 @@ channel 是 nax 提供的协程间通信的机制，用于在不同协程之间�
 
 ```nax
 // 创建无缓冲 channel
-var ch = chan_new<int>()      // 创建传递 int 类型数据的 channel
-var ch_str = chan_new<string>() // 创建传递 string 类型数据的 channel
+var ch = chan<int>.new()      // 创建传递 int 类型数据的 channel
+var ch_str = chan<string>.new() // 创建传递 string 类型数据的 channel
 
 // 创建带缓冲的 channel
-var ch_buf = chan_new<int>(5)  // 创建缓冲大小为 5 的 channel
+var ch_buf = chan<int>.new(5)  // 创建缓冲大小为 5 的 channel
 
 // 发送数据
 ch.send(42)        // 发送数据到 channel
@@ -1934,7 +1934,7 @@ bool closed = ch.is_closed()  // 判断协程 是否关闭
 var ok = ch.is_successful()   //  在协程关闭状态下可以检查最近的读取或者写入操作是否成功
 ```
 
-协程在关闭状态下发送数据会产生 error，可以使用 catch 捕获。未接收完成的 chan buf 可以继续进行 recv，接收完成后再次 recv 会抛出 error
+协程在关闭状态下发送数据会产生 CHAN_CLOSED error，可以使用 catch 捕获。未接收完成的 chan buf 可以继续进行 recv，接收完成后再次 recv 会抛出 CHAN_CLOSED error
 
 channel recv 操作支持使用 for iterator 迭代
 
@@ -1989,7 +1989,7 @@ var value = ch.recv()
 **使用带缓冲 channel 实现限流器**
 
 ```nax
-var limiter = chan_new<u8>(10)  // 最多允许 10 个并发任务
+var limiter = chan<u8>.new(10)  // 最多允许 10 个并发任务
 for u8 i = 0; i < 100; i+=1 {
     limiter.send(i)             // 获取令牌
     go (fn():void! {
@@ -2002,8 +2002,8 @@ for u8 i = 0; i < 100; i+=1 {
 **使用 select 实现超时控制**
 
 ```nax
-var ch = chan_new<string>()
-var timeout = chan_new<bool>()
+var ch = chan<string>.new()
+var timeout = chan<bool>.new()
 
 select {
     ch.on_recv() -> msg {
