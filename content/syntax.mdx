@@ -186,6 +186,13 @@ if foo > 100 {
 }
 ```
 
+条件表达式可以使用三元运算符简写
+
+```nax
+int foo = 23
+var bar = foo > 20 ? 'big' : 'small' // bar is 'big'
+```
+
 ### for 语法
 
 `for` 语句用于循环执行代码块。nax 语言中的 `for` 语句有三种主要形式：经典循环、条件循环和迭代循环。
@@ -224,7 +231,7 @@ println('1 +..+100 = ', sum)
 
 #### 迭代循环
 
-迭代循环用于遍历集合类型，支持 vec、map、string、chan，基本语法如下
+迭代循环用于遍历集合类型，支持 vec、map、string、chan 以及区间，基本语法如下
 
 遍历 vec
 
@@ -264,10 +271,51 @@ for v in ch {
 }
 ```
 
+遍历区间，区间不包含结束值
+
+```nax
+for i in 0..10 {
+    println(i) // 0 ~ 9
+}
+```
+
 #### 中断与跳过
 
 关键字 `break` 用于退出当前循环，`continue` 则跳过本次循环逻辑立刻进入到循环判断逻辑。
 
+### defer
+
+defer 用于在当前作用域结束时执行一段代码
+
+```nax
+fn main() {
+    defer println('4') // main 作用域结束时执行
+
+    defer {
+        println('3') // 多个 defer 按照声明的逆序执行
+    }
+
+    if true {
+        defer {
+            println('1') // if 作用域结束时执行
+        }
+    }
+
+    println('2')
+}
+```
+
+通过 return、break 或者 throw 提前离开作用域时同样会执行 defer
+
+```nax
+fn read():int {
+    defer {
+        println('close') // return 之前执行
+        return 0 // x defer 中不允许使用 return/break/continue/throw
+    }
+    return 1
+}
+```
 
 ## 函数
 
