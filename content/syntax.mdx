@@ -1676,7 +1676,7 @@ type pair<T, U> = struct {
     U second
 }
 
-type result<T> = T|error    // 泛型联合类型
+type result<T> = T|null     // 泛型联合类型
 
 type list<T> = [T]         // 泛型数组类型
 ```
@@ -1690,14 +1690,15 @@ type wrapper<T> = struct {
 
 // 使用嵌套泛型
 var w = wrapper<int>{
-    inner = box<int>{value = 42}
+    inner: box<int>{value: 42},
 }
 ```
 
 ### 泛型函数
 
 ```nax
-// 泛型函数声明
+// 泛型函数声明，使用 + 运算符需要 addable 约束
+#where T:addable
 fn sum<T>(T a, T b):T {
     return a + b
 }
@@ -1712,33 +1713,32 @@ type box<T> = struct {
     T value
 }
 
-fn box<T>.get():T {
+fn box<T>.get(self):T {
     return self.value
 }
 
-// 类型参数 method 和 fn 泛型冲突，暂时无法同时使用
-
-fn box<T>.get<U>():U { // x method 暂不支持泛型参数
+// method 也可以声明自己的泛型参数
+fn box<T>.dump<U>(self, U prefix) {
+    println(prefix, self.value)
 }
 ```
 
 ### 泛型约束
 
-> nax 的泛型约束暂时还不完善，只会验证传递给泛型的参数是否满足泛型约束声明的类型，而没有验证在泛型函数使用中是否满足泛型约束的使用，在后续的更新中会解决这个问题。
-
-nax 的泛型约束支持三种类型，三种类型约束不允许相互组合，只能选取一种类型约束方式
+泛型约束通过 #where 标签进行声明，泛型函数中只能使用约束中声明的方法和运算符
 
 ```nax
-// union 约束
-type test_union = int|bool|float  
-  
-fn test<T:test_union>(T param) {  
-    println(param)  
+#where T:addable
+fn sum<T>(T a, T b):T {
+    return a + b
 }
 
-// union 约束可以简写
-fn test<T:int|bool|float>(T param) {  
-    println(param)  
+fn sum2<T>(T a, T b):T { // x 使用 + 运算符需要 addable 约束
+    return a + b
+}
+
+fn sum3<T:addable>(T a, T b):T { // x 泛型约束需要通过 #where 声明
+    return a + b
 }
 
 // interface 约束
@@ -1746,14 +1746,36 @@ type test_interface = interface{
 	fn bar()
 }  
 type test_interface2 = interface{
-	fn bar()
+	fn car()
 }  
   
-// 参数需要实现 interface 中包含的方法。
-fn test<T:test_interface&test_interface2>(T param) {  
+// 参数需要实现 interface 中包含的方法，多个 interface 约束之间使用 & 组合
+#where T:test_interface&test_interface2
+fn foo<T>(T param) {  
+    param.bar()
+    param.car()
+}
+
+// 多个类型参数的约束之间使用 , 分隔
+#where T:test_interface,U:numeric
+fn call<T,U>(T param, U n):U {  
+    param.bar()
+    return n * 2
+}
+
+#where T:int|bool|float // x 不支持 union 约束
+fn baz<T>(T param) {  
     println(param)  
 }
 ```
+
+内置的泛型约束
+
+- equatable 支持 == 和 != 运算
+- comparable 支持 > >= < <= 运算
+- addable 支持 + 运算
+- numeric 支持所有的数值运算，并且包含 addable、comparable、equatable
+- nonvoid 类型参数不能是 void
 
 ### 使用示例
 
@@ -1765,7 +1787,7 @@ type pair<T, U> = struct {
 }
 
 // 定义泛型方法
-fn pair<T, U>.swap():(U, T) {
+fn pair<T, U>.swap(self):(U, T) {
     return (self.second, self.first)
 }
 
@@ -1773,7 +1795,7 @@ fn main() {
     // 创建泛型实例
     var p = pair<int, string>{
         first: 42,
-        second: "hello"
+        second: "hello",
     }
     
     // 调用泛型方法
