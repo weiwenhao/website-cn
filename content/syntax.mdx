@@ -2027,9 +2027,6 @@ var hash = @reflect_hash(double) // 读取类型 hash 值。
 
 @async(delay_sum(1, 2), 0) //  创建协程
 
-// 使用 ula 避免对 package struct 进行堆分配  
-@ula(package).set_age(25) 
-
 var a = @default(T) // 初始化默认值, 可以用于泛型中的默认值赋值
 ```
 
@@ -2059,18 +2056,19 @@ fn sleep(int second)
 
 当函数没有 body 时，nax 将该函数视为模板函数，可以直接在 nax 代码中进行调用。链接器会去查找对应的 sleep 符号所在的位置进行正确的引导调用。
 
-### \#local
+### \#where
 
-`#local` 标签用于标记函数的可见性，表明该函数仅在当前模块内可见
+`#where` 标签用于声明泛型函数的类型约束，在泛型约束章节中有详细介绍
 
 ```nax
-#local
-fn internal_helper():void {
-    // 函数实现
+#where T:comparable
+fn max<T>(T a, T b):T {
+    if a > b {
+        return a
+    }
+    return b
 }
 ```
-
-> 编译器实际上不会对 local 添加任何限制，这是一种约定俗成
 
 
 ## 模块
