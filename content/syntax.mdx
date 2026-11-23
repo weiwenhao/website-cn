@@ -2181,7 +2181,6 @@ authors = ["Alice <a@example.com>"]
 description = "项目描述"
 license = "MIT"
 type = "bin"             # bin 或 lib
-entry = "main"           # 库的入口文件（type = "lib" 时使用）
 
 # 依赖包，可以通过 git 或者本地路径指定
 [dependencies]
@@ -2198,12 +2197,12 @@ $HOME/.nax/package
 ├── caches
 └── sources
     ├── jihulab.com.nature-lang.os@v1.0.1
-    │   ├── main.n
+    │   ├── os.n
     │   └── package.toml
     └── local@v1.0.0
-        ├── main.linux_amd64.n
-        ├── main.linux.n
-        ├── main.n
+        ├── local.linux_amd64.n
+        ├── local.linux.n
+        ├── local.n
         └── package.toml
 
 ```
@@ -2213,7 +2212,7 @@ $HOME/.nax/package
 nax 将文件名称作为 module ident
 
 ```nax
-import rand                    // 导入包的主模块（等同于 import rand.main）
+import rand                    // 导入包的根模块，也就是根目录中使用 mod rand 声明的文件
 import rand.utils.seed         // 导入指定模块，也就是 rand/utils/seed.n 文件
 import rand.utils.seed as s    // 自定义模块名称
 ```
@@ -2233,8 +2232,10 @@ import rand.utils.seed as s    // 自定义模块名称
 3. `syscall.n`
 
 当前支持的平台有
-- os: linux、darwin
+- os: linux、darwin、windows
 - arch: amd64、arm64、riscv64
+
+使用 `--target` 参数可以进行交叉编译，例如 `nax build --target windows_amd64 main.n`，支持的 target 有 linux_amd64、linux_arm64、linux_riscv64、darwin_amd64、darwin_arm64、windows_amd64
 
 ### 冲突处理
 
