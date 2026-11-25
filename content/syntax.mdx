@@ -665,7 +665,7 @@ s2.grow() // v
 var s3 = square.unit() // v 静态方法通过类型名称调用
 ```
 
-*self 得到的 ptr<square> 是 unsafe 的指针，如果 method 中需要保存 self，比如在其他协程中使用，请使用 &self 进行声明。
+`*self` 得到的 `ptr<square>` 是 unsafe 的指针，如果 method 中需要保存 self，比如在其他协程中使用，请使用 &self 进行声明。
 
 
 
@@ -1847,7 +1847,7 @@ fn baz<T>(T param) {
 内置的泛型约束
 
 - equatable 支持 == 和 != 运算
-- comparable 支持 > >= < <= 运算
+- comparable 支持 `>` `>=` `<` `<=` 运算
 - addable 支持 + 运算
 - numeric 支持所有的数值运算，并且包含 addable、comparable、equatable
 - nonvoid 类型参数不能是 void
