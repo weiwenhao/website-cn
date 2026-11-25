@@ -789,6 +789,81 @@ type dog = struct {
 ```
 
 
+## 枚举
+
+使用 enum 定义枚举类型，通过类型名称访问枚举的成员
+
+```nax
+type color = enum {
+    RED,
+    GREEN,
+    BLUE,
+}
+
+fn main() {
+    var c = color.GREEN
+    println(c) // 0x1
+}
+```
+
+枚举的类型默认是 int，成员的值从 0 开始，也可以指定整数类型和成员的值
+
+```nax
+type color = enum:u16 {
+    RED = 12,
+    GREEN = 14,
+    BLUE, // 没有指定值时，在前一个成员的值上加 1，BLUE 的值是 15
+}
+
+type color2 = enum:string { // x enum 只支持整数类型
+    RED,
+}
+```
+
+枚举支持比较运算，但是不同的枚举类型之间，以及枚举和整数之间不能直接比较或者赋值
+
+```nax
+type color = enum {
+    RED,
+    GREEN,
+    BLUE,
+}
+
+type color2 = enum {
+    RED,
+    GREEN,
+    BLUE,
+}
+
+fn main() {
+    var c = color.GREEN
+    assert(c == color.GREEN) // v
+    assert(c < color.BLUE) // v
+
+    assert(c == 1) // x 枚举和整数之间不能比较
+    color2 c2 = color.GREEN // x 不同的枚举类型之间不能赋值
+    int i = c as int // v 通过 as 转换为整数
+}
+```
+
+枚举可以使用 fn 扩展方法，也可以使用 match 进行匹配
+
+```nax
+type color = enum {
+    RED,
+    GREEN,
+    BLUE,
+}
+
+fn color.to_string(self):string {
+    return match self {
+        color.RED -> 'red'
+        color.GREEN -> 'green'
+        color.BLUE -> 'blue' // 没有 _ 分支时，需要匹配所有的成员
+    }
+}
+```
+
 ## 数据结构
 ### string
 
@@ -2288,6 +2363,53 @@ import rand_v2
 
 由于基于文件 module，所以编辑器并没有进行循环 import 的检测，但实际开发中推荐区分代码的层级关系，避免进行循环 import。
 
+## 测试
+
+nax 支持直接在源码文件中编写测试，使用 test 声明测试，使用 testing 模块进行断言
+
+```nax
+import testing
+
+fn add(int a, int b):int {
+    return a + b
+}
+
+test 'add' { // 测试名称可以使用字符串
+    testing.assert(add(1, 2) == 3)
+}
+
+test add_negative { // 也可以使用标识符
+    testing.assert(add(1, -2) == -1)
+}
+
+test 'broken' {
+    testing.assert(add(1, 1) == 3)
+}
+
+fn main() {
+}
+```
+
+使用 nax test 运行测试，nax build 编译时会忽略 test
+
+```sh
+> nax test main.n
+Test [1/3] add ... OK
+Test [2/3] add_negative ... OK
+Test [3/3] broken ... FAILED
+testing.ASSERTION_FAILED
+2 passed; 0 skipped; 1 failed.
+```
+
+使用 --skip 可以按名称跳过测试
+
+```sh
+> nax test --skip broken main.n
+Test [1/2] add ... OK
+Test [2/2] add_negative ... OK
+2 passed; 1 skipped; 0 failed.
+```
+
 ## 和 C 语言交互
 
 除了 nax 内置的 libc/libuv 库以外，我们也可以在 package.toml 引用其他的静态库文件，编译器会自动链接相关架构的静态库文件。在 nax 代码中通过 `#linkid` 标签声明对应的函数模板并调用即可。链接器会自动进行正确的链接。
@@ -2470,11 +2592,11 @@ match a {
 ## 关键字
 
 类型关键字
-- void, any, null, bool, ptr, rawptr, anyptr
+- void, any, null, bool, ptr, ref, anyptr
 - int, i64, i32, i16, i8
 - uint, u64, u32, u16, u8
 - float, f64, f32
-- struct, interface
+- struct, interface, enum, union
 - vec, map, set, tup, chan
 
 声明关键字
@@ -2483,14 +2605,17 @@ match a {
 - type - 类型定义
 - fn - 函数定义
 - import - 导入模块
+- pub - 声明对外可见
+- errdef - 错误定义
+- test - 测试声明
 - new - 创建实例
 
 控制流关键字
 - if, else, else if
 - for, in, break, continue
-- return
+- return, defer
 - match, select
-- try, catch, throw
+- catch, throw
 
 其他关键字
 - go - 并发原语
@@ -2501,4 +2626,4 @@ match a {
 
 保留关键字
 
-impl, let, pub, package, static, macro, alias
+impl, let, package, static, macro, alias
