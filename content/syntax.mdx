@@ -2520,6 +2520,151 @@ anyptr c_ptr = time_info as anyptr
 - c 语言是内存不安全的，所以需要格外注意内存相关问题。使用 ptr 和 anyptr 可以轻易的绕开 nax 编程语言的安全检查
 - nax 编程语言是基于协作式调度的，当调用阻塞的 c 函数，如 sleep、read、write 等，会导致 nax 调度器阻塞。调度器阻塞会导致其他协程无法运行，并且无法进行 GC 处理。
 
+## X 模式
+
+nax 有两种运行模式，通过文件后缀区分，.n 文件包含 GC，整个运行时都在协程调度中，大多数应用场景都使用该模式，.x 文件则不使用 GC 和协程，需要手动管理内存分配，适用于高性能应用场景，这种模式称为 X 模式。
+
+```nax
+// main.x
+fn main() {
+    println('hello world')
+}
+```
+
+X 模式中的内存需要通过分配器手动申请和释放，allocator 模块提供了 heap 和 arena 两种分配器
+
+```nax
+import allocator as ac
+import allocator.arena
+
+type foo_t = struct{
+    int a
+    float c
+}
+
+fn main() {
+    ptr<foo_t> f = ac.new(foo_t{a: 1, c: 1.1}) // heap 通过 malloc 分配内存
+    println(f.a, f.c)
+    ac.free(f) // 手动释放
+
+    var ar = arena.init(4096) // arena 一次性申请一块内存，从中进行分配
+    defer ar.deinit() // 统一释放
+
+    ptr<foo_t> f2 = ar.new(foo_t{a: 2, c: 2.2})
+    println(f2.a, f2.c)
+}
+```
+
+> allocator 分配的内存在 GC 堆之外，GC 不会扫描，所以在 .n 中不要把 string、vec 这类由 GC 管理的值存放其中。
+
+vec 和 string 通过 alloc 创建，使用完毕后需要调用 deinit 释放
+
+```nax
+import allocator as ac
+
+fn main() {
+    var list = vec<int>.alloc(&ac.heap, 0, 3) // 默认值是 0，长度是 3
+    defer list.deinit()
+    list[0] = 12
+    list.push(100) // 容量不足时通过分配器扩容
+    println(list.len(), list[0], list[3])
+
+    string lit = 'hello'
+    var s = string.alloc(&ac.heap, lit.ref(), lit.len()) // 拷贝一份字符串
+    defer s.deinit()
+    println(s, s.len())
+}
+```
+
+.n 调用 .x 可以直接通过函数调用
+
+```nax
+// calc.x
+pub fn square(int n):int {
+    return n * n
+}
+
+// main.n
+import 'calc.x'
+
+fn main() {
+    println(calc.square(12)) // 144
+}
+```
+
+.x 调用 .n 只能通过 go 启动协程，通过返回的 future 获取结果
+
+```nax
+// util.n
+pub fn sum(int n):int {
+    int total = 0
+    for int i = 1; i <= n; i += 1 {
+        total += i
+    }
+    return total
+}
+
+// main.x
+import 'util.n'
+
+fn main() {
+    var n = util.sum(100) // x .x 不能直接调用 .n 中的函数
+
+    var fu = go util.sum(100) // v
+    var total = fu.await() catch e {
+        -1
+    }
+    fu.deinit() // .x 中 go 返回的 future 在 GC 堆之外，使用完毕后需要手动释放
+    println(total) // 5050
+}
+```
+
+go 的参数和返回值不能包含 GC 管理的类型，也不能用来启动 .x 中的函数
+
+```nax
+// util.n
+pub fn size(string s):int {
+    return s.len()
+}
+
+pub fn add(int a, int b):int {
+    return a + b
+}
+
+// main.x
+import 'util.n'
+
+fn work() {
+}
+
+fn main() {
+    var fu = go util.add(1, 2) // v
+    var fu2 = go util.size('nax') // x 参数和返回值不能是 string、vec、map 这类由 GC 管理的类型
+    var fu3 = go work() // x go 只能启动 .n 中的函数
+}
+```
+
+不支持的语法会在编译时报错
+
+```nax
+fn work() {
+}
+
+fn main() {
+    [int] list = [1, 2, 3] // x 不支持 vec 字面量，需要使用 vec<int>.alloc 创建
+    var ch = chan<int>.new() // x 不支持 chan
+    var f = work // x 不支持将函数作为值使用
+    int a = 1
+    var f2 = fn() { // x 不支持捕获变量的闭包
+        println(a)
+    }
+}
+```
+
+> 在 .x 中可以直接使用 libc 和 allocator 模块，其他标准库模块都是 .n 文件。
+
+> new、字符串拼接和 map 暂时不能在 .x 中使用，它们可以通过编译，但是运行时会崩溃。
+
 ## 格式化
 
 nax fmt 工具还未进行开发，所以需要进行一些简单的编写约定。
