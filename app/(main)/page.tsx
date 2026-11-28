@@ -11,12 +11,12 @@ import {
 
 export default function Home() {
   return (
-    <div className="overflow-x-clip bg-white text-[#2F3437]">
+    <div className="overflow-x-clip bg-[#FAFAF8] text-[#252524]">
       <Hero />
 
-      {/* 01 pillars: the red band continues the red panel of the hero */}
-      <section className="bg-[#D93A36] py-20 lg:py-28">
-        <div className="container mx-auto px-4">
+      {/* 01 设计理念与双运行模式：延续首屏右侧红块并衔接下方深墨基准测试 */}
+      <section className="bg-[#D93A36] py-20 text-[#FAFAF8] lg:py-28">
+        <div className="container mx-auto px-4 sm:px-6">
           <SectionHead index="01" title="为什么选择 Nax?" tone="red" />
           <div className="mt-14">
             <Pillars />
@@ -24,9 +24,9 @@ export default function Home() {
         </div>
       </section>
 
-      {/* 02 benchmarks */}
-      <section className="bg-[#111112] py-20 text-white lg:py-28">
-        <div className="container mx-auto px-4">
+      {/* 02 基准测试：唯一高反差深墨黑带 */}
+      <section className="bg-[#0E0E10] py-20 text-[#FAFAF8] lg:py-28">
+        <div className="container mx-auto px-4 sm:px-6">
           <SectionHead
             index="02"
             title="基准测试"
@@ -39,9 +39,9 @@ export default function Home() {
         </div>
       </section>
 
-      {/* 03 features */}
-      <section className="bg-[#F6F5F2] py-20 lg:py-28">
-        <div className="container mx-auto px-4">
+      {/* 03 语言特性：无边框浅纸 Bento 卡片 */}
+      <section className="bg-[#F0F0EE] py-20 lg:py-28">
+        <div className="container mx-auto px-4 sm:px-6">
           <SectionHead index="03" title="语言特性" />
           <div className="mt-14">
             <Features />
@@ -49,23 +49,22 @@ export default function Home() {
         </div>
       </section>
 
-      {/* 04 use cases and projects */}
-      <section className="py-20 lg:py-28">
-        <div className="container mx-auto px-4">
+      {/* 04 应用场景与项目索引清单 */}
+      <section className="bg-[#FAFAF8] py-20 lg:py-28">
+        <div className="container mx-auto px-4 sm:px-6">
           <SectionHead index="04" title="应用场景" />
           <div className="mt-14">
             <UseCases />
           </div>
-          <h3 className="mt-20 text-2xl font-bold text-[#111112]">使用 Nax 构建的项目</h3>
-          <div className="mt-6">
+          <div className="mt-20">
             <ProjectList />
           </div>
         </div>
       </section>
 
-      {/* 05 sponsors */}
-      <section className="bg-[#F6F5F2] py-20 lg:py-24">
-        <div className="container mx-auto px-4">
+      {/* 05 赞助商 */}
+      <section className="bg-[#F0F0EE] py-20 lg:py-24">
+        <div className="container mx-auto px-4 sm:px-6">
           <SectionHead index="05" title="赞助商" />
           <div className="mt-12">
             <Sponsors />

@@ -1,46 +1,39 @@
 import Link from "next/link";
-import { Github, Twitter } from "lucide-react";
+import { ArrowUpRight, Github, Twitter } from "lucide-react";
 
 export function SiteFooter() {
   return (
-    <footer className="border-t py-8 mt-auto">
-      <div className="container mx-auto px-4">
-        <div className="grid grid-cols-1 gap-8 md:grid-cols-3">
+    <footer className="mt-auto border-t border-[#0E0E10]/[0.12] bg-[#FAFAF8] text-[#252524]">
+      <div className="container mx-auto px-4 py-12 sm:px-6">
+        <div className="grid grid-cols-1 gap-10 md:grid-cols-3">
           <div>
-            <h3 className="font-semibold mb-3">关于作者</h3>
-            <p className="text-sm text-muted-foreground">I&apos;m Hacker.</p>
-            <div className="mt-2 space-y-2 text-sm text-muted-foreground">
-              <div>
-                <span>Email: </span>
-                <a
-                  href="mailto:wwhacker@qq.com"
-                  className="hover:text-primary"
-                >
+            <h3 className="font-mono text-[11px] font-medium uppercase tracking-[0.16em] text-[#737373]">关于作者</h3>
+            <p className="mt-4 text-[14px] text-[#252524]">I&apos;m Hacker.</p>
+            <ul className="mt-3 space-y-2 text-[14px] text-[#525252]">
+              <li>
+                <a href="mailto:wwhacker@qq.com" className="transition-colors hover:text-nax-red">
                   wwhacker@qq.com
                 </a>
-              </div>
-              <div>
-                <span>GitHub: </span>
+              </li>
+              <li>
                 <a
                   href="https://github.com/weiwenhao"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="hover:text-primary"
+                  className="inline-flex items-center gap-1 font-mono text-[13px] transition-colors hover:text-nax-red"
                 >
                   @weiwenhao
+                  <ArrowUpRight className="h-3.5 w-3.5" />
                 </a>
-              </div>
-            </div>
+              </li>
+            </ul>
           </div>
 
           <div>
-            <h3 className="font-semibold mb-3">快速链接</h3>
-            <ul className="space-y-2">
+            <h3 className="font-mono text-[11px] font-medium uppercase tracking-[0.16em] text-[#737373]">快速链接</h3>
+            <ul className="mt-4 space-y-2.5 text-[14px] text-[#252524]">
               <li>
-                <Link
-                  href="/docs/get-started"
-                  className="text-sm hover:text-primary"
-                >
+                <Link href="/docs/get-started" className="transition-colors hover:text-nax-red">
                   快速开始
                 </Link>
               </li>
@@ -49,9 +42,10 @@ export function SiteFooter() {
                   href="https://github.com/naxlang/nax/tree/master/tests/features/cases"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="text-sm hover:text-primary"
+                  className="inline-flex items-center gap-1 transition-colors hover:text-nax-red"
                 >
                   代码示例
+                  <ArrowUpRight className="h-3.5 w-3.5 text-[#737373]" />
                 </a>
               </li>
               <li>
@@ -59,47 +53,50 @@ export function SiteFooter() {
                   href="https://github.com/weiwenhao/website-cn"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="text-sm hover:text-primary"
+                  className="inline-flex items-center gap-1 transition-colors hover:text-nax-red"
                 >
                   在 GitHub 上编辑
+                  <ArrowUpRight className="h-3.5 w-3.5 text-[#737373]" />
                 </a>
               </li>
             </ul>
           </div>
 
           <div>
-            <h3 className="font-semibold mb-3">社交媒体</h3>
-            <div className="flex items-center gap-4">
+            <h3 className="font-mono text-[11px] font-medium uppercase tracking-[0.16em] text-[#737373]">社交媒体</h3>
+            <div className="mt-4 flex items-center gap-2">
               <a
                 href="https://github.com/naxlang/nax"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="hover:text-primary"
+                aria-label="GitHub"
+                className="inline-flex h-9 w-9 items-center justify-center border border-[#0E0E10]/15 text-[#252524] transition-colors hover:border-[#0E0E10] hover:bg-[#0E0E10] hover:text-[#FAFAF8]"
               >
-                <Github className="h-5 w-5" />
+                <Github className="h-4 w-4" />
               </a>
               <a
                 href="https://x.com/nature_lang"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="hover:text-primary"
+                aria-label="X / Twitter"
+                className="inline-flex h-9 w-9 items-center justify-center border border-[#0E0E10]/15 text-[#252524] transition-colors hover:border-[#0E0E10] hover:bg-[#0E0E10] hover:text-[#FAFAF8]"
               >
-                <Twitter className="h-5 w-5" />
+                <Twitter className="h-4 w-4" />
               </a>
-              <div className="flex items-center gap-2">
-                <span className="text-sm">微信讨论组:</span>
-                <span className="text-sm text-muted-foreground">nature-lang</span>
-              </div>
+            </div>
+            <div className="mt-4 border-t border-[#0E0E10]/10 pt-3 text-[13px] text-[#525252]">
+              <span className="font-mono text-[11px] uppercase tracking-[0.12em] text-[#737373]">微信讨论组</span>
+              <div className="mt-0.5 font-mono text-[13px] text-[#0E0E10]">nature-lang</div>
             </div>
           </div>
         </div>
 
-        <div className="mt-8 border-t pt-4 text-center text-sm text-muted-foreground">
+        <div className="mt-10 border-t border-[#0E0E10]/10 pt-5 text-center font-mono text-[12px] text-[#737373]">
           <a
             href="https://beian.miit.gov.cn/"
             target="_blank"
             rel="noopener noreferrer"
-            className="hover:text-primary"
+            className="transition-colors hover:text-[#0E0E10]"
           >
             豫ICP备2025125748号-1
           </a>

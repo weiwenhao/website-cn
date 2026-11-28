@@ -16,7 +16,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="zh-CN" className={`${outfit.variable} ${ibmPlexMono.variable}`}>
-      <body className="antialiased min-h-screen flex flex-col font-sans">
+      <body className="antialiased min-h-screen flex flex-col bg-[#FAFAF8] text-[#0E0E10] font-sans">
         {/* Header */}
         <Header />
     
