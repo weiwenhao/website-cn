@@ -16,10 +16,10 @@ export function LanguageSwitcher() {
   return (
     <a
       href={targetHref}
-      title="Switch to English"
-      className="inline-flex h-8 items-center justify-center border border-[#0E0E10]/15 px-2.5 font-mono text-[11.5px] font-medium tracking-[0.12em] text-[#525252] transition-colors hover:border-[#0E0E10] hover:text-[#0E0E10]"
+      className="p-2 hover:text-primary flex items-center justify-center"
+      style={{ fontWeight: 500, fontSize: 17 }}
     >
-      EN
+      <span className="inline-block align-middle">EN</span>
     </a>
   );
 }
