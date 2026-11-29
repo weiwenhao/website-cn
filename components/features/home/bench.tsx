@@ -87,7 +87,7 @@ const CHARTS: Chart[] = [
 function BarChart({ chart }: { chart: Chart }) {
   const max = Math.max(...chart.rows.map((r) => r.value));
   return (
-    <figure aria-labelledby={`bench-${chart.id}`} className="border-t border-[#FAFAF8]/15 pt-5">
+    <figure aria-labelledby={`bench-${chart.id}`} className="relative border-t border-[#FAFAF8]/15 pt-5">
       <figcaption>
         <h3 id={`bench-${chart.id}`} className="text-[15px] font-medium text-[#FAFAF8]">
           {chart.title}
@@ -121,25 +121,27 @@ function BarChart({ chart }: { chart: Chart }) {
         })}
       </div>
 
-      <table className="sr-only">
-        <caption>
-          {chart.title}（{chart.unit}，{chart.better}）
-        </caption>
-        <thead>
-          <tr>
-            <th scope="col">语言</th>
-            <th scope="col">结果</th>
-          </tr>
-        </thead>
-        <tbody>
-          {chart.rows.map((row) => (
-            <tr key={row.name}>
-              <th scope="row">{row.name}</th>
-              <td>{row.label}</td>
+      <div className="sr-only">
+        <table>
+          <caption>
+            {chart.title}（{chart.unit}，{chart.better}）
+          </caption>
+          <thead>
+            <tr>
+              <th scope="col">语言</th>
+              <th scope="col">结果</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {chart.rows.map((row) => (
+              <tr key={row.name}>
+                <th scope="row">{row.name}</th>
+                <td>{row.label}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </figure>
   );
 }
