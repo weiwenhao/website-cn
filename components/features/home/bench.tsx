@@ -1,4 +1,5 @@
 // 基准测试图表，数据取自 Nax README（Nax v0.7.2）。
+// fib and π are the asm mode results against the same algorithm in each language, see the benchmark repository.
 
 type Row = { name: string; value: number; label: string };
 
@@ -61,13 +62,13 @@ const CHARTS: Chart[] = [
   {
     id: "fib",
     title: "Fibonacci(45)",
-    unit: "秒",
+    unit: "毫秒",
     better: "越低越好",
     rows: [
-      { name: "Rust", value: 1.7, label: "~1.7 s" },
-      { name: "Nax", value: 2.4, label: "~2.4 s" },
-      { name: "Go", value: 2.4, label: "~2.4 s" },
-      { name: "Node.js", value: 6.0, label: "~6.0 s" },
+      { name: "Nax", value: 463.6, label: "~464 ms" },
+      { name: "Rust", value: 534.9, label: "~535 ms" },
+      { name: "C", value: 589.5, label: "~590 ms" },
+      { name: "Go", value: 880.7, label: "~881 ms" },
     ],
   },
   {
@@ -76,10 +77,10 @@ const CHARTS: Chart[] = [
     unit: "毫秒",
     better: "越低越好",
     rows: [
-      { name: "Nax", value: 512, label: "~512 ms" },
-      { name: "Go", value: 512, label: "~512 ms" },
-      { name: "Rust", value: 552, label: "~552 ms" },
-      { name: "Node.js", value: 850, label: "~850 ms" },
+      { name: "Nax SIMD", value: 139.3, label: "~139 ms" },
+      { name: "C SIMD", value: 203.7, label: "~204 ms" },
+      { name: "Rust SIMD", value: 216.1, label: "~216 ms" },
+      { name: "Go", value: 294.8, label: "~295 ms" },
     ],
   },
 ];
@@ -96,9 +97,9 @@ function BarChart({ chart }: { chart: Chart }) {
 
       <div aria-hidden="true" className="mt-6 space-y-3.5">
         {chart.rows.map((row) => {
-          const isNax = row.name === "Nax";
+          const isNax = row.name.startsWith("Nax");
           return (
-            <div key={row.name} className="grid grid-cols-[3.5rem_minmax(0,1fr)_5rem] items-center gap-3">
+            <div key={row.name} className="grid grid-cols-[4.5rem_minmax(0,1fr)_5rem] items-center gap-3">
               <span className={`text-[12.5px] ${isNax ? "font-semibold text-[#FAFAF8]" : "text-[#FAFAF8]/50"}`}>
                 {row.name}
               </span>
@@ -173,7 +174,7 @@ export function Benchmarks() {
       </div>
 
       <p className="mt-12 border-t border-[#FAFAF8]/[0.12] pt-5 text-[13px] leading-[1.9] text-[#FAFAF8]/50">
-        测试环境：Nax v0.7.2、Go 1.25.5、Rust 1.92.0、Node.js v25.2.0，Linux 虚拟机（aarch64，Apple M4，9 核，8 GB）。
+        测试环境：Linux 虚拟机（aarch64，Apple M4）。
         <br className="hidden sm:inline" />
         完整数据与测试方法见{" "}
         <a

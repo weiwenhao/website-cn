@@ -30,7 +30,7 @@ export default function Home() {
           <SectionHead
             index="02"
             title="基准测试"
-            lead="与 Go、Rust、Node.js 在同一环境下对比。Nax 以红色标出，数值轴均从零开始。"
+            lead="与 Go、Rust、C、Node.js 对比。Nax 以红色标出，数值轴均从零开始。"
             tone="ink"
           />
           <div className="mt-14">

@@ -143,6 +143,10 @@ export function Pillars() {
                 模块互调
               </span>
             </li>
+            <li className="flex items-baseline gap-3">
+              <span className="font-mono text-[11px] text-[#FAFAF8]/50">—</span>
+              <span>可移植汇编，支持 128 到 512 位的 SIMD 向量</span>
+            </li>
           </ul>
         </div>
       </div>
@@ -164,6 +168,29 @@ fn main() {
     f64 r = libc.sqrt(144.0)
     println(r) // 12.000000
 }`;
+
+const MACRO_CODE = `macro sum_to(n:imm) -> {
+    int total = 0
+    for int i = 1; i <= n.val; i += 1 {
+        total += i
+    }
+    return quote {
+        $total
+    }
+}
+
+fn main() {
+    println(@sum_to(100)) // 5050
+}`;
+
+// What one VADD of an f64x8 becomes on each target, taken from the disassembly of a compiled program.
+const ASM_CODE = `f64x8 s = VADD x, y`;
+const ASM_ROWS = [
+  { arch: "arm64", level: "NEON", inst: "fadd v.2d", count: 4 },
+  { arch: "amd64", level: "SSE", inst: "addpd xmm", count: 4 },
+  { arch: "amd64", level: "AVX2 · --cpu x86-64-v3", inst: "vaddpd ymm", count: 2 },
+  { arch: "amd64", level: "AVX-512 · --cpu x86-64-v4", inst: "vaddpd zmm", count: 1 },
+];
 
 const TYPE_TOKENS = ["generics", "enum", "tagged union", "interface", "nullable(?)", "errable(!)"];
 const TOOL_TOKENS = ["npkg", "lsp", "nax fmt", "test"];
@@ -245,6 +272,46 @@ export function Features() {
               <span key={chip} className="bg-[#0E0E10] px-2.5 py-1.5 font-mono text-[12px] text-[#FAFAF8]">
                 {chip}
               </span>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      <div className="flex flex-col border-t-2 border-[#0E0E10] bg-[#FAFAF8] p-8 sm:p-9 lg:col-span-5">
+        <h3 className="text-[22px] font-medium tracking-normal text-[#0E0E10]">编译期宏</h3>
+        <p className="mt-3 text-pretty text-[15.5px] leading-[1.85] text-[#525252]">
+          卫生宏在编译期展开，支持 quote 代码模板与多模式匹配，宏体可以作为编译期代码运行
+        </p>
+        <div className="mt-auto pt-8">
+          <div className="overflow-x-auto bg-[#F0F0EE] px-5 py-4">
+            <CodeSnippet code={MACRO_CODE} theme="light" showLineNumbers className="text-[12.5px] leading-[1.75]" />
+          </div>
+        </div>
+      </div>
+
+      <div className="flex flex-col border-t-2 border-[#0E0E10] bg-[#FAFAF8] p-8 sm:p-9 lg:col-span-7">
+        <h3 className="text-[22px] font-medium tracking-normal text-[#0E0E10]">可移植汇编</h3>
+        <p className="mt-3 text-pretty text-[15.5px] leading-[1.85] text-[#525252]">
+          在 .x 文件中直接编写汇编，支持带类型的变量、自动寄存器分配与 ABI、128 到 512 位的 SIMD 向量类型，同一份源码可以构建
+          arm64 与 amd64，并支持通过宏编码机器指令
+        </p>
+        <div className="mt-auto space-y-4 pt-8">
+          <div className="overflow-x-auto bg-[#F0F0EE] px-5 py-3">
+            <CodeSnippet code={ASM_CODE} theme="light" className="text-[12.5px] leading-[1.75]" />
+          </div>
+          <div className="border-t border-[#0E0E10]/15">
+            {ASM_ROWS.map((row) => (
+              <div
+                key={row.level}
+                className="grid grid-cols-[4rem_minmax(0,1fr)] items-center gap-x-3 gap-y-1 border-b border-[#0E0E10]/10 py-2.5 text-[13px] sm:grid-cols-[4rem_14rem_1fr]"
+              >
+                <span className="font-medium text-[#0E0E10]">{row.arch}</span>
+                <span className="font-mono text-[11.5px] text-[#737373]">{row.level}</span>
+                <span className="col-span-2 flex items-center gap-2 sm:col-span-1">
+                  <span className="bg-[#F0F0EE] px-2 py-0.5 font-mono text-[11.5px] text-[#252524]">{row.inst}</span>
+                  <span className="font-mono text-[11.5px] text-[#737373]">× {row.count}</span>
+                </span>
+              </div>
             ))}
           </div>
         </div>
