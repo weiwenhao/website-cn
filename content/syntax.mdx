@@ -2090,9 +2090,180 @@ select {
 }
 ```
 
-## 内置宏
+## 宏
 
-nax 编程语言使用 @ 符号进行宏调用，当前版本并不支持自定义宏。但内置了一些必须的宏函数
+宏在编译时展开，通过 @ 符号进行调用
+
+```nax
+macro swap(ident a, ident b) -> quote {
+    var tmp = $a
+    $a = $b
+    $b = tmp
+}
+
+fn main() {
+    int a = 1
+    int b = 2
+    int tmp = 100
+    @swap(a, b)
+    println(a, b, tmp) // 2 1 100
+}
+```
+
+quote 中的代码会原样插入到调用的位置，`$a` 会被替换成参数 a 传入的代码。
+
+> 宏中声明的变量在调用方不可见，调用方的变量在宏中也不可见，需要使用时作为参数传入。所以上面宏中的 tmp 不会影响 main 中的 tmp。
+
+参数的类型写在名字前面，表示参数可以接收的代码种类，名称与 rust 宏一致
+
+| 种类      | 可以传入的代码                 |
+| ------- | ----------------------- |
+| expr    | 表达式，如 `a + 1`             |
+| ident   | 标识符，如 `count`            |
+| block   | 代码块 `{ ... }`           |
+| stmt    | 一条语句，如 `count += 1`      |
+| pat     | match 中的模式，如 `is string` |
+| ty      | 类型，如 `[int]`             |
+| literal | 字面量，如 `10`、`'hello'`     |
+| tt      | 一个 token 或者一对括号中的全部代码  |
+| item    | 一个声明，如函数声明              |
+
+宏可以有多个分支，调用时按照书写顺序选择第一个参数匹配的分支
+
+```nax
+macro check {
+    (expr cond) -> quote {
+        @check($cond, 'check failed')
+    }
+    (expr cond, expr msg) -> quote {
+        if !($cond) {
+            println($msg)
+        }
+    }
+}
+
+fn main() {
+    int n = 3
+    @check(n > 5) // check failed
+    @check(n > 5, 'n is too small') // n is too small
+}
+```
+
+`-> { ... }` 中的代码在编译时执行，通过 return 返回 quote 生成的代码，返回 `[syntax_t]` 时依次插入。编译期代码可以使用整数、bool、数组、if、for 和 const fn
+
+```nax
+macro sum_to(literal n) -> {
+    int total = 0
+    for int i = 1; i <= n.val; i += 1 { // n.val 读取整数字面量的值
+        total += i
+    }
+    return quote {
+        $total // 插入编译期计算的结果
+    }
+}
+
+macro repeat(literal n, block body) -> {
+    [syntax_t] lines = []
+    for int i = 0; i < n.val; i += 1 {
+        lines.push(body)
+    }
+    return lines
+}
+
+fn main() {
+    println(@sum_to(100)) // 5050
+
+    int count = 0
+    @repeat(3, {
+        count += 1
+    })
+    println(count) // 3
+}
+```
+
+最后一个参数可以通过 `...[种类] 名字` 接收剩余的全部参数，宏中是一个数组
+
+```nax
+macro println_all(...[expr] xs) -> {
+    [syntax_t] lines = []
+    for x in xs {
+        lines.push(quote {
+            println($x)
+        })
+    }
+    return lines
+}
+
+fn main() {
+    @println_all('one', 1 + 2) // 依次输出 one 和 3
+}
+```
+
+pub 宏可以在其他模块中通过 `模块名.@宏名` 进行调用，宏中使用的函数和类型在定义宏的模块中查找
+
+```nax
+// util.n
+fn helper(int x):int {
+    return x * 2
+}
+
+pub macro double(expr x) -> quote {
+    helper($x) // 使用 util 中的 helper，不需要 pub
+}
+
+// main.n
+import 'util.n'
+
+fn helper(int x):int {
+    return x + 1000
+}
+
+fn main() {
+    println(util.@double(21)) // 42
+}
+```
+
+在模块顶层调用宏可以生成函数、类型等声明
+
+```nax
+macro make_getter(ident name, expr value) -> quote {
+    fn $name():int {
+        return $value
+    }
+}
+
+@make_getter(answer, 42)
+
+fn main() {
+    println(answer()) // 42
+}
+```
+
+宏也可以作为标签写在声明的上方，下方的声明会作为最后一个参数传入宏，参数的种类是 item。函数可以通过 f.name、f.signature、f.body 读取函数名、函数签名和函数体
+
+```nax
+macro log_calls(item f) -> quote {
+    $(f.signature) {
+        println('call', $(@stringify(f.name))) // @stringify 将代码转换为字符串
+        $(f.body)
+    }
+}
+
+#log_calls
+fn add(int a, int b):int {
+    return a + b
+}
+
+fn main() {
+    println(add(1, 2)) // 依次输出 call add 和 3
+}
+```
+
+> 标签的参数写在空格后面，多个参数使用逗号分隔，如 `#times 3`。
+
+### 内置宏
+
+nax 内置了一些必须的宏函数，自定义宏不能使用这些名字
 
 ```nax
 var size = @sizeof(i8) // sizeof 读取类型占用栈内存
@@ -2665,6 +2836,169 @@ fn main() {
 
 > new、字符串拼接和 map 暂时不能在 .x 中使用，它们可以通过编译，但是运行时会崩溃。
 
+## 可移植汇编
+
+.x 文件中可以使用 asm 声明汇编函数，函数体中每一行是一条指令，写入的目标在 = 左边，读取的操作数在 = 右边。同一份代码可以编译到 arm64、amd64 和 riscv64
+
+```nax
+asm dot(ptr<[f64;4]> a, ptr<[f64;4]> b, u64 n):f64 {
+    f64 acc = 0.0
+    u64 i = 0
+loop:
+    BUGE i, n, done // i >= n 时跳转到 done
+    f64 x = LD [a + i * 8] // 读取内存
+    f64 y = LD [b + i * 8]
+    p = FMUL x, y // p 的类型由 x、y 推导为 f64
+    acc = FADD acc, p
+    i = ADD i, 1
+    JMP loop
+done:
+    RET acc
+}
+
+fn main() {
+    [f64;4] a = [1.0, 2.0, 3.0, 4.0]
+    [f64;4] b = [5.0, 6.0, 7.0, 8.0]
+    println(dot(&a, &b, 4)) // 70.000000
+}
+```
+
+变量由寄存器分配器分配寄存器，内存只能通过 LD、ST、LEA 访问，地址写法是 `[base + index * scale + disp]`
+
+```nax
+asm swap_first(ptr<[i64;2]> p) {
+    i64 a = LD [p]
+    i64 b = LD [p + 8]
+    [p] = ST b // 写入内存，地址同样写在 = 左边
+    [p + 8] = ST a
+    RET
+}
+```
+
+支持的指令
+
+| 类别   | 指令                                                                   |
+| ---- | -------------------------------------------------------------------- |
+| 数据   | MOV、LD、ST、LEA                                                       |
+| 整数运算 | ADD、SUB、MUL、SDIV、UDIV、SREM、UREM、NEG                                 |
+| 浮点运算 | FADD、FSUB、FMUL、FDIV、FNEG                                             |
+| 位运算  | AND、OR、XOR、NOT、SHL、SHR、SAR                                         |
+| 类型转换 | SEXT、UEXT、TRUNC、FEXT、FTRUNC、FTOSI、FTOUI、SITOF、UITOF、BITCAST       |
+| 比较置位 | SEQ、SNE、SLT、SLE、SGT、SGE、ULT、ULE、UGT、UGE，浮点比较加 F 前缀，如 FSLT         |
+| 跳转   | JMP、BEQ、BNE、BLT、BLE、BGT、BGE、BULT、BULE、BUGT、BUGE，浮点比较加 F 前缀，如 FBLT |
+| 向量   | VLD、VST、VADD、VSUB、VMUL、VDIV、VAND、VOR、VXOR                           |
+| 其他   | CALL、RET、NOP                                                        |
+
+> 每一行只能写一条指令，`acc = FADD acc, (FMUL x, y)` 这样的嵌套写法不被支持。
+
+寄存器可以直接通过名字使用，R0..R11 和 S0..S11 存放整数，其中 S 寄存器在函数调用之后保持不变，F0..F11 存放浮点数，V0..V11 存放向量，SP 和 FP 是栈指针和帧指针。当前架构没有这么多寄存器时，超出的部分按照变量处理。
+
+向量类型由元素类型和元素个数组成，如 f32x4、f64x8，宽度是 128、256 或 512 位，比硬件寄存器宽的向量会拆分到多个寄存器中处理
+
+```nax
+asm scale(ptr<[f64;8]> p, i64 n):f64 {
+    ptr<[f64;8]> R0 = p // 第一次使用寄存器时声明它的类型
+    i64 S0 = n
+loop:
+    f64x8 V0 = VLD [R0]
+    V0 = VADD V0, V0
+    [R0] = VST V0
+    S0 = SUB S0, 1
+    BGT S0, 0, loop
+    f64 F0 = LD [R0]
+    RET F0
+}
+
+fn main() {
+    [f64;8] v = [1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0]
+    println(scale(&v, 3), v[7]) // 8.000000 64.000000
+}
+```
+
+> amd64 默认使用 SSE 指令，编译时添加 `--cpu x86-64-v3` 或 `--cpu x86-64-v4` 可以使用 AVX2 或 AVX-512 指令。
+
+asm 中可以直接调用函数，参数和返回值按照调用约定传递
+
+```nax
+fn square(i64 x):i64 {
+    return x * x
+}
+
+asm sum_squares(i64 a, i64 b):i64 {
+    i64 x = square(a)
+    i64 y = square(b)
+    r = ADD x, y
+    RET r
+}
+
+fn main() {
+    println(sum_squares(3, 4)) // 25
+}
+```
+
+添加 #naked 标签的 asm 函数没有栈帧，参数名就是参数所在的寄存器，适合编写不调用其他函数的小函数
+
+```nax
+#naked
+asm add2(i64 a, i64 b):i64 {
+    a = ADD a, b
+    RET a // 将 a 放入返回值寄存器后返回
+}
+```
+
+### inst
+
+asm 没有提供的指令可以通过 inst 声明。括号中是指令读取的操作数，冒号后面的括号中是指令改写的寄存器，函数体在编译时执行，返回这条指令的机器码。inst 必须通过 #target 指定架构，调用方式和内置指令一致
+
+```nax
+// 计算 a * b 的高 64 位
+#target arm64
+inst MULH(reg a, reg b):(reg hi) -> {
+    // umulh hi, a, b
+    return 0x9bc07c00 | (b.id << 16) | (a.id << 5) | hi.id
+}
+
+#target amd64
+inst MULH(amd64.RAX a, reg b):(amd64.RDX hi, amd64.RAX _) -> {
+    // mul b: rdx:rax = rax * b
+    u8 rex = (0x48 | (b.id >> 3)) as u8
+    u8 modrm = (0xe0 | (b.id & 7)) as u8
+    return [rex, 0xf7, modrm]
+}
+
+asm mul_high(u64 a, u64 b):u64 {
+    u64 h = MULH a, b // v
+    u64 h2 = @MULH(a, b) // x inst 只能像指令一样调用
+    RET h
+}
+
+fn main() {
+    println(mul_high(0xffffffffffffffff, 3), mul_high(0x10000000000, 0x10000000000)) // 2 65536
+}
+```
+
+操作数的种类有 reg、reg32、reg64、freg、vreg、imm、mem、label，也可以是具体的寄存器，如 amd64.RAX。函数体中通过 `.id` 读取寄存器的编号，`.size` 读取寄存器的字节数，`.val` 读取立即数的值。
+
+> 改写的寄存器不会和读取的寄存器共用，写成同一个具体寄存器的除外，如 MULH 中的 amd64.RAX。名字写 _ 表示这个寄存器会被改写，但是不需要结果。
+
+宏也可以在 asm 中使用，展开后是若干条指令，调用时也可以像指令一样书写
+
+```nax
+macro inc_twice(reg x) -> quote {
+    $x = ADD $x, 1
+    $x = ADD $x, 1
+}
+
+asm f(i64 a):i64 {
+    inc_twice a // 等价于 @inc_twice(a)
+    RET a
+}
+
+fn main() {
+    println(f(1)) // 3
+}
+```
+
 ## 格式化
 
 nax fmt 工具还未进行开发，所以需要进行一些简单的编写约定。
@@ -2754,6 +3088,9 @@ match a {
 - errdef - 错误定义
 - test - 测试声明
 - new - 创建实例
+- macro - 宏定义
+- asm - 汇编函数定义
+- inst - 指令定义
 
 控制流关键字
 - if, else, else if
@@ -2768,7 +3105,8 @@ match a {
 - is - 类型判断
 - true, false - bool 值
 - null - 空值
+- quote - 宏中生成代码
 
 保留关键字
 
-impl, let, package, static, macro, alias
+impl, let, package, static, alias
