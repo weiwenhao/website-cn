@@ -14,7 +14,7 @@ const MODES: Mode[] = ["n", "x"];
 const SHARED = ["error", "nullable", "match", "generics", "interface"];
 const IDS: Record<Mode, string[]> = {
   n: ["http", "coroutine", "channel", "json", ...SHARED, "macro", "interop"],
-  x: ["arena", "asm", "macro", "heap", "vec", "libc", ...SHARED, "interop"],
+  x: ["arena", "asm", "inst", "macro", "heap", "vec", "libc", ...SHARED, "interop"],
 };
 
 const find = (mode: Mode, id: string) => EXAMPLES.find((e) => e.id === id && e.file.endsWith(`.${mode}`))!;
