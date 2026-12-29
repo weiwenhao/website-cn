@@ -1,0 +1,1649 @@
+# X 模式语法
+
+## 源码结构
+
+X 模式的源码以 `.x` 作为扩展名，例如 `main.x`，以下是一个简单的程序
+
+```nax showLineNumbers
+fn main() { // main 函数是程序的执行入口
+    println('hello world')
+}
+```
+
+在 `main.x` 所在的目录下执行以下命令，控制台会输出 `hello world`
+
+```bash
+nax build main.x
+./main
+```
+
+X 模式没有 GC。上面的程序只用到了字符串字面量，直接使用即可。如果要在程序运行时申请内存，比如往一个长度不固定的列表中添加元素，就需要指定分配器，并在使用完毕后释放内存。
+
+## 变量和常量
+
+变量声明时可以直接指定类型，也可以使用 `var`，由编译器根据赋值表达式推导类型
+
+```nax
+const SIZE = 4
+
+fn main() {
+    var count = 3 // int
+    u8 flags = 1
+    bool ready = true
+    string name = 'nax'
+    count += 1
+    println(name, count == SIZE, ready, flags) // nax true true 1
+}
+```
+
+`const` 用来声明常量。变量和常量在声明时都需要赋值，变量可以重新赋值，类型在声明时就已经确定了。
+
+### 类型转换
+
+两个 int 相除得到的结果还是 int。如果要保留小数部分，可以先通过 `as` 将操作数转换成浮点数
+
+```nax
+fn main() {
+    int total = 7
+    int count = 2
+    println(total / count) // 3
+    println((total as f64) / (count as f64)) // 3.500000
+}
+```
+
+## 数组
+
+`[int;4]` 表示长度为 4，元素类型为 int 的数组。数组下标从 0 开始，长度是类型的一部分。
+
+```nax
+fn main() {
+    [int;4] list = [1, 2, 3, 4]
+    list[2] = 30
+    println(list[0], list[2]) // 1 30
+}
+```
+
+声明局部数组时可以直接写出所有元素，离开作用域后无需手动释放。如果元素个数要在运行时才能确定，可以使用后面介绍的 `vec`。
+
+## 控制结构
+
+### if 语法
+
+`if` 后面的条件表达式类型必须是 bool，不需要使用括号包裹。可以通过 `else if` 依次判断多个条件
+
+```nax
+fn main() {
+    int n = 23
+    if n < 0 {
+        println('negative')
+    } else if n == 0 {
+        println('zero')
+    } else {
+        println('positive') // positive
+    }
+}
+```
+
+如果只是根据条件给变量赋值，可以使用三元运算符 `? :`
+
+```nax
+fn main() {
+    int a = 12
+    int b = 23
+    var max = a > b ? a : b
+    println(max) // 23
+}
+```
+
+### for 语法
+
+X 模式支持经典循环、条件循环和迭代循环。以计算 1 到 100 的和为例，下面分别使用这三种写法。
+
+#### 经典循环
+
+`for` 后面依次是初始化语句、循环条件和更新语句，使用分号分隔
+
+```nax
+fn main() {
+    int sum = 0
+    for int i = 1; i <= 100; i += 1 {
+        sum += i
+    }
+    println(sum) // 5050
+}
+```
+
+`int i = 1` 只执行一次。每次进入循环体之前都会判断 `i <= 100`，每次执行完循环体后再执行 `i += 1`。
+
+> nax 中没有 `++` 和 `--` 语法，递增使用 `i += 1`，递减使用 `i -= 1`。
+
+更新语句也可以写成 `i -= 2`。比如从 10 开始，倒序输出所有大于 0 的偶数
+
+```nax
+fn main() {
+    for int i = 10; i > 0; i -= 2 {
+        println(i) // 10、8、6、4、2
+    }
+}
+```
+
+#### 条件循环
+
+`for` 后面只写一个条件表达式，类似于 C 语言中的 `while`。上面的求和示例也可以这样写
+
+```nax
+fn main() {
+    int sum = 0
+    int i = 1
+    for i <= 100 {
+        sum += i
+        i += 1
+    }
+    println(sum) // 5050
+}
+```
+
+如果需要在循环体中判断什么时候退出，可以使用 `for true`，满足条件时通过 `break` 退出循环
+
+```nax
+fn main() {
+    int n = 1
+    for true {
+        if n >= 100 {
+            break
+        }
+        n *= 2
+    }
+    println(n) // 128
+}
+```
+
+这里 `true` 不能省略，直接写 `for { ... }` 会编译报错。
+
+#### 迭代循环
+
+**遍历区间**
+
+`for i in 1..101` 从 1 开始，每次将 i 加 1。区间包含起始值，不包含结束值，所以最后一次进入循环体时 i 的值是 100。
+
+```nax
+fn main() {
+    int sum = 0
+    for i in 1..101 {
+        sum += i
+    }
+    println(sum) // 5050
+}
+```
+
+区间只接收一个迭代变量。起始值大于或等于结束值时，循环体一次也不会执行。比如 `5..0` 不会倒序输出 5 到 1，倒序遍历可以使用前面的经典循环。
+
+**遍历定长数组**
+
+定长数组可以通过区间遍历下标，再使用 `list[i]` 访问对应的元素
+
+```nax
+fn main() {
+    [int;3] list = [10, 20, 30]
+    for i in 0..3 {
+        println(i, list[i])
+    }
+    // 0 10
+    // 1 20
+    // 2 30
+}
+```
+
+注意这里的 `list` 类型是 `[int;3]`，直接写 `for v in list` 会编译报错。下面的 vec 则可以直接遍历元素。
+
+**遍历 vec**
+
+只声明一个变量时，v 就是每次遍历到的元素。需要同时获取下标时，在 v 前面加上一个变量 i
+
+```nax
+import allocator as ac
+
+fn main() {
+    var list = vec<int>.alloc(&ac.heap, 0, 0)
+    defer list.deinit()
+    list.push(10)
+    list.push(20)
+    list.push(30)
+
+    int sum = 0
+    for v in list {
+        sum += v
+    }
+    println(sum) // 60
+
+    for i, v in list {
+        println(i, v)
+    }
+    // 0 10
+    // 1 20
+    // 2 30
+}
+```
+
+上例使用 `vec<int>.alloc` 创建一个空的 vec，使用完毕后调用 `deinit` 释放内存。具体用法在后面的动态数组和字符串章节介绍。
+
+**遍历 string**
+
+遍历字符串时，`for v in s` 每次取出一个 `u8` 类型的字节。`for i, v in s` 中的 i 是这个字节在字符串中的偏移量，从 0 开始。
+
+```nax
+fn main() {
+    string s = 'A中'
+    int count = 0
+    for v in s {
+        count += 1
+    }
+    println(count, s.len()) // 4 4
+
+    for i, v in s {
+        println(i, v)
+    }
+    // 0 65
+    // 1 228
+    // 2 184
+    // 3 173
+}
+```
+
+为什么只有两个字符却循环了 4 次？`A` 在 UTF-8 编码中占 1 个字节，`中` 占 3 个字节，所以第二个循环依次输出了 4 个字节的下标和值。
+
+> X 模式不支持 chan。当前版本在 `.x` 中用字面量创建 map 再遍历，虽然可以通过编译，但运行时会崩溃。
+
+#### break 和 continue
+
+`break` 退出当前这一层循环，`continue` 跳过本次循环中剩余的语句。经典循环执行 `continue` 后，仍然会执行更新语句。
+
+下面只累加第一个 0 之前的正数。遇到 -2 时跳过这次累加，遇到 0 时退出循环，所以最后的 5 也不会参与计算。
+
+```nax
+fn main() {
+    [int;5] list = [1, -2, 3, 0, 5]
+    int total = 0
+    for int i = 0; i < 5; i += 1 {
+        if list[i] < 0 {
+            continue
+        }
+        if list[i] == 0 {
+            break
+        }
+        total += list[i]
+    }
+    println(total) // 4
+}
+```
+
+### defer
+
+`defer` 用于在当前作用域结束时执行一条语句或者一段代码。同一个作用域中有多个 `defer` 时，后声明的先执行。
+
+```nax
+fn main() {
+    defer println('end')
+    defer {
+        println('done')
+    }
+    for i in 0..3 {
+        defer println('leave', i)
+        if i == 0 {
+            continue
+        }
+        break
+    }
+    println('after loop')
+}
+```
+
+循环体也是一个作用域。第一次通过 `continue` 跳到下一轮，第二次通过 `break` 退出循环，两次离开循环体时都会执行 `defer println('leave', i)`。最后 main 返回时再执行外层的两个 `defer`，输出如下
+
+```text
+leave 0
+leave 1
+after loop
+done
+end
+```
+
+### match
+
+`match` 按顺序检查每个分支的条件，匹配成功后返回对应的值，`_` 匹配剩余情况
+
+```nax
+fn sign(int n):int {
+    return match {
+        n < 0 -> -1
+        n == 0 -> 0
+        _ -> 1
+    }
+}
+
+fn main() {
+    println(sign(-8), sign(0), sign(3)) // -1 0 1
+}
+```
+
+## 函数
+
+使用 `fn` 声明函数，参数类型写在参数名称前面，返回值类型写在 `:` 后面。如果要同时返回商和余数，可以使用 tuple
+
+```nax
+fn divmod(int a, int b):(int, int) {
+    return (a / b, a % b)
+}
+
+fn main() {
+    var (q, r) = divmod(17, 5)
+    println(q, r) // 3 2
+}
+```
+
+### 函数作为参数
+
+`fn(int):int` 表示接收一个 int 参数，返回一个 int 的函数。下面将 `double` 作为参数传入 `apply`，连续调用两次
+
+```nax
+fn double(int n):int {
+    return n * 2
+}
+
+fn apply(fn(int):int f, int n):int {
+    return f(f(n))
+}
+
+fn main() {
+    var f = double
+    println(apply(f, 3)) // 12
+}
+```
+
+### 闭包
+
+匿名函数可以使用外层函数声明的变量。下面的 `counter` 返回一个匿名函数，每次调用都会将 `start` 加 1
+
+```nax
+fn counter(int start):fn():int {
+    return fn():int {
+        start += 1
+        return start
+    }
+}
+
+fn main() {
+    var a = counter(10)
+    println(a()) // 11
+    var b = a
+    println(a()) // 12
+    println(a()) // 13
+    println(b()) // 12
+}
+```
+
+为什么最后一次输出的是 12？执行 `var b = a` 时，a 中的 `start` 是 11，b 得到一份值为 11 的副本。后面两次调用 a，只会修改 a 中的 `start`。
+
+捕获的变量内联存放在函数值本身中，不需要也不存在 `deinit`。每个闭包都有自己独立的具体类型，因此不能把两个捕获环境不同的闭包赋给同一个变量，也不能在同一个函数的不同分支里返回不同的闭包。如果要把闭包保存到结构体字段中，可以使用泛型类型参数
+
+```nax
+type holder_t<F> = struct {
+    F next
+}
+
+fn make_holder<F>(F cb):holder_t<F> {
+    return holder_t<F>{next: cb}
+}
+
+fn main() {
+    int base = 10
+    var h = make_holder(fn():int {
+        base += 1
+        return base
+    })
+    println(h.next(), h.next()) // 11 12
+}
+```
+
+> 捕获了变量的闭包不能通过 `as anyptr` 强转。需要传给 C 的回调函数必须是不捕获变量的普通函数。
+
+### 内联控制
+
+编译器会自动将体积较小的函数内联到调用处。如果希望显式控制，可以在 `fn` 上方添加 `#inline always` 或 `#inline never` 标签
+
+```nax
+#inline always
+fn clamp(int v, int lo, int hi):int {
+    if v < lo {
+        return lo
+    }
+    if v > hi {
+        return hi
+    }
+    return v
+}
+
+#inline never
+fn slow_add(int a, int b):int {
+    return a + b
+}
+
+fn main() {
+    println(clamp(12, 0, 10), slow_add(3, 4)) // 10 7
+}
+```
+
+`#inline` 只能修饰 `fn`，同一个函数上不能重复声明。标记了 `#inline always` 的函数如果无法内联（例如递归函数），编译时会直接报错。
+
+## 指针
+
+通过 `&` 获取变量的地址，通过 `*` 访问这个地址上的值。下面的 `add` 接收一个 `ptr<int>` 类型的参数，函数中修改的是 main 中的变量 n
+
+```nax
+fn add(ptr<int> p, int value) {
+    *p += value
+}
+
+fn main() {
+    int n = 1
+    add(&n, 2)
+    println(n) // 3
+}
+```
+
+闭包捕获指针时，复制的是地址。如果希望两个计数器修改同一个变量，可以这样写
+
+```nax
+fn main() {
+    int n = 10
+    var p = &n
+    var a = fn() {
+        *p += 1
+    }
+    var b = a
+    a()
+    b()
+    println(n) // 12
+}
+```
+
+> 指针指向的变量需要在使用期间一直有效。上例中 a 和 b 都在 main 返回前调用，不能把指向局部变量 n 的指针带出 main 后继续使用。
+
+## 结构体
+
+使用 `type` 声明类型。下面定义了一个矩形类型，并为它添加了一个计算面积的方法和一个修改宽高的方法
+
+```nax
+type rect_t = struct {
+    int width
+    int height
+}
+
+fn rect_t.area(self):int {
+    return self.width * self.height
+}
+
+fn rect_t.resize(*self, int w, int h) {
+    self.width = w
+    self.height = h
+}
+
+fn main() {
+    var r = rect_t{width: 3, height: 4}
+    var other = r
+    r.resize(5, 6)
+    println(r.area(), other.area()) // 30 12
+}
+```
+
+`self` 接收结构体的值，`*self` 接收结构体的指针。`other` 是 r 的一份副本，所以调用 `r.resize` 后，other 的宽高仍然是 3 和 4。
+
+## 接口
+
+如果只关心一个图形的面积，可以通过接口约定 `area` 方法。类型名称后面通过 `:` 指定实现的接口
+
+```nax
+type shape = interface {
+    fn area():int
+}
+
+type square:shape = struct {
+    int side
+}
+
+fn square.area(*self):int {
+    return self.side * self.side
+}
+
+fn print_area(shape s) {
+    println(s.area())
+}
+
+fn main() {
+    var sq = square{side: 3}
+    print_area(&sq) // 9
+    // print_area(sq) // x 需要传入指针
+}
+```
+
+X 模式下将结构体转换成接口时，需要显式传入指针。上例中的接口保存了 sq 的地址，使用接口时 sq 仍然需要有效。
+
+## 泛型
+
+将类型作为参数传入函数，就可以用同一个函数交换两个 int 或者两个 u8 的值
+
+```nax
+fn swap<T>(ptr<T> a, ptr<T> b) {
+    var tmp = *a
+    *a = *b
+    *b = tmp
+}
+
+fn main() {
+    int a = 1
+    int b = 2
+    swap(&a, &b)
+    println(a, b) // 2 1
+
+    u8 c = 3
+    u8 d = 4
+    swap<u8>(&c, &d)
+    println(c, d) // 4 3
+}
+```
+
+第一次调用时，编译器根据 `&a` 和 `&b` 推导出 T 为 int。第二次调用时直接指定了 T 为 u8。
+
+## 枚举和联合类型
+
+使用 `enum` 定义枚举类型，通过类型名称访问枚举成员。下面用一个枚举表示文件的打开方式
+
+```nax
+type mode_t = enum {
+    READ,
+    WRITE,
+}
+
+fn main() {
+    var mode = mode_t.READ
+    if mode == mode_t.READ {
+        println('read')
+    }
+}
+```
+
+如果一个变量既可以存放 int，也可以存放 f64，可以使用联合类型。通过 `is` 判断当前存放的值的类型
+
+```nax
+type number = int|f64
+
+fn show(number n) {
+    if n is int {
+        println('int', n)
+    } else {
+        println('f64', n as f64)
+    }
+}
+
+fn main() {
+    show(12) // int 12
+    show(1.5) // f64 1.500000
+}
+```
+
+## 内存管理
+
+如果一个函数需要返回一个结构体，直接返回结构体的值即可。只有在需要返回指针，并且指向的内存要在函数返回后继续使用时，才需要考虑这块内存由谁提供、什么时候释放。
+
+### heap
+
+下面的 `create` 在堆上申请一个 `point_t`，返回它的地址。调用方使用完毕后，通过 `ac.free` 释放
+
+```nax
+import allocator as ac
+
+type point_t = struct {
+    int x
+    int y
+}
+
+fn create(int x, int y):ptr<point_t> {
+    return ac.new(point_t{x: x, y: y})
+}
+
+fn main() {
+    var p = create(3, 4)
+    defer ac.free(p)
+    println(p.x, p.y) // 3 4
+}
+```
+
+`ac.new` 根据参数类型申请内存，将传入的值复制到这块内存中。这里 `defer ac.free(p)` 写在 main 中，main 返回时才会执行。如果将这条语句写在 create 中，调用方拿到的就是一个已经释放的地址。
+
+### arena
+
+有时候需要申请很多小块内存，比如解析一个文件时，每读到一个单词就记录它的起始位置和长度。整个文件处理完以后，这些记录就都用不到了。这种情况下可以使用 arena 统一释放
+
+```nax
+import allocator.arena
+
+type token_t = struct {
+    int offset
+    int len
+}
+
+fn main() {
+    var ar = arena.init(4096)
+    defer ar.deinit()
+
+    var a = ar.new(token_t{offset: 0, len: 5})
+    var b = ar.new(token_t{offset: 6, len: 3})
+    println(a.offset, b.offset + b.len) // 0 9
+}
+```
+
+`4096` 是初始内存块的字节数。当前内存块放不下新申请的数据时，arena 会申请新的内存块。调用 `ar.deinit()` 后，a 和 b 指向的内存都会被释放。
+
+## 动态数组和字符串
+
+### vec
+
+`[int;3]` 是定长数组，`[int]` 是 `vec<int>` 的简写。X 模式下创建 vec 需要调用 `alloc`，依次传入分配器、元素默认值和初始长度
+
+```nax
+import allocator as ac
+
+fn main() {
+    // [int] list = [1, 2, 3] // x 不支持 vec 字面量
+    var list = vec<int>.alloc(&ac.heap, 0, 3)
+    defer list.deinit()
+    println(list.len(), list[2]) // 3 0
+    list[0] = 12
+    list.push(100)
+    println(list.len(), list[0], list[3]) // 4 12 100
+}
+```
+
+初始长度是 3，说明已经有了 3 个值为 0 的元素。所以 `push(100)` 添加的是第 4 个元素。如果想从空列表开始添加，初始长度传入 0 即可。
+
+> `push` 可能会触发扩容，原来指向元素的指针可能失效。扩容后需要重新获取元素的地址。
+
+### string
+
+字符串字面量可以直接使用。需要复制一段数据时，使用 `string.alloc`，传入分配器、数据的起始地址和要复制的字节数
+
+```nax
+import allocator as ac
+
+fn main() {
+    string s = 'hello nax'
+    var word = string.alloc(&ac.heap, s.ref(), 5)
+    defer word.deinit()
+    println(word, word.len()) // hello 5
+    println(s, s.len()) // hello nax 9
+}
+```
+
+这里只复制了前 5 个字节。`word.deinit()` 释放的是新申请的内存，原来的 s 仍然可以使用。
+
+> 在 `.x` 中，字符串拼接（`a + b`）以及 `string` 和 `[u8]` 之间的 `as` 转换都需要 GC 分配，因此都是编译错误。需要拼接或转换时，应通过 `string.alloc` 或 `vec<u8>.alloc` 配合分配器复制数据。
+
+### 指定分配器
+
+上面的两个例子使用的是 `&ac.heap`。如果 vec 和 string 只在同一段时间内使用，也可以直接将 `ar` 作为第一个参数传入
+
+```nax
+import allocator.arena
+
+fn main() {
+    var ar = arena.init(4096)
+    defer ar.deinit()
+    var words = vec<string>.alloc(ar, '', 0)
+    string s = 'hello nax'
+    words.push(string.alloc(ar, s.ref(), 5))
+    println(words[0]) // hello
+}
+```
+
+这里存放元素的内存和存放字符串内容的内存都由 ar 分配。换成 heap 时，`words.deinit()` 只释放 vec 自己的内存，需要先逐个释放通过 `string.alloc` 创建的字符串。
+
+## 错误处理
+
+### errdef 和 catch
+
+使用 `errdef` 定义错误，在返回值类型后面添加 `!` 表示函数可能抛出错误。下面的 `divide` 在除数为 0 时通过 `throw` 抛出错误
+
+```nax
+errdef DIV_ZERO 'division by zero'
+
+fn divide(int a, int b):int! {
+    if b == 0 {
+        throw DIV_ZERO
+    }
+    return a / b
+}
+
+fn main() {
+    var result = divide(10, 0) catch e {
+        println(e == DIV_ZERO, e.msg()) // true division by zero
+        -1
+    }
+    println(result) // -1
+}
+```
+
+正常返回时 result 的值就是商。发生错误时执行 `catch` 中的代码，最后一个表达式 `-1` 的值赋给 result。
+
+### errable
+
+有时还希望知道错误发生在什么位置。通过 `errable<T, E>` 可以指定正常返回值的类型 T 和错误的类型 E。下面用 int 表示出错的下标
+
+```nax
+fn sum([int;3] list):errable<int, int> {
+    int total = 0
+    for i in 0..3 {
+        if list[i] < 0 {
+            throw i
+        }
+        total += list[i]
+    }
+    return total
+}
+
+fn main() {
+    var total = sum([1, -2, 3]) catch index {
+        println('index', index) // index 1
+        0
+    }
+    println(total) // 0
+}
+```
+
+## 模块
+
+每个 `.x` 文件都是一个模块。通过 `pub` 将函数对外公开，其他文件通过 `import` 导入后就可以调用。将下面两个文件放在同一个目录下
+
+```nax
+// calc.x
+pub fn square(int n):int {
+    return n * n
+}
+
+// main.x
+import 'calc.x'
+
+fn main() {
+    println(calc.square(12)) // 144
+}
+```
+
+### 跨模式调用
+
+将上例中的 `main.x` 改名为 `main.n`，执行 `nax build main.n`，仍然可以直接调用 `calc.square`。
+
+反过来，在 `.x` 中调用 `.n` 函数，需要使用 `go` 启动协程。以下示例通过 `await` 获取计算结果
+
+```nax
+// util.n
+pub fn sum(int n):int {
+    int total = 0
+    for int i = 1; i <= n; i += 1 {
+        total += i
+    }
+    return total
+}
+
+// main.x
+import 'util.n'
+
+fn main() {
+    // var n = util.sum(100) // x 不能直接调用 .n 函数
+    var fu = go util.sum(100)
+    var total = fu.await() catch e {
+        -1
+    }
+    fu.deinit()
+    println(total) // 5050
+}
+```
+
+`fu.await()` 等待协程执行完毕。如果函数没有返回值，可以调用 `fu.await_void()`。使用完毕后调用 `fu.deinit()` 释放 future。
+
+> 在 `.x` 中，`go` 只能启动 `.n` 函数，参数和返回值都不能包含由 GC 管理的类型，如 string、vec、map。X 模式也不支持 chan。
+
+### 条件编译
+
+使用文件级指令 `#!target` 和声明级标签 `#target` 可以按目标操作系统或架构选择代码，文件名后缀（如 `.linux.x`）不再用于选择平台。
+
+- `#!target` 必须写在文件的第一条语句位置（若使用 `mod`，写在 `mod` 之前），控制整个文件是否参与编译。
+- `#target` 写在单个声明上方，可修饰 `fn`、`asm`、`inst`、`macro`、`const fn`、`type`、`const`、`var`、`errdef`、`test` 及顶层宏调用，不能修饰 `import` 和 `mod`。
+- 多个目标用逗号分隔，表示逻辑“或”；只支持正向列举，不支持 `!` 取反，也不能在同一个声明上叠加多个 `#target`。
+
+支持的目标包括：`linux`、`darwin`、`windows`、`amd64`、`arm64`、`riscv64`，以及组合形式 `linux_amd64`、`linux_arm64`、`linux_riscv64`、`darwin_amd64`、`darwin_arm64`、`windows_amd64`。
+
+```nax
+#target linux, darwin
+const OS_GROUP = 'unix'
+
+#target windows
+const OS_GROUP = 'windows'
+
+#target arm64
+fn arch_tag():string {
+    return 'arm64'
+}
+
+#target amd64, riscv64
+fn arch_tag():string {
+    return 'other'
+}
+
+fn main() {
+    println(OS_GROUP, arch_tag())
+}
+```
+
+当 `#!target` 或 `#target` 唯一确定了一个架构（例如 `#!target arm64`）时，文件或声明中的 `asm` 和 `inst` 就可以直接使用该架构的硬件寄存器（如 `arm64.X9`、`amd64.R10`、`riscv64.T0`）。
+
+## 和 C 语言交互
+
+通过 `#linkid` 指定 C 函数的符号名称，函数声明后面不需要写函数体。下面调用 C 标准库中的 `abs` 函数
+
+```nax
+#linkid abs
+fn c_abs(i32 value):i32
+
+fn main() {
+    println(c_abs(-42)) // 42
+}
+```
+
+这里 C 函数的声明是 `int abs(int)`，在这个例子中参数和返回值都使用 `i32`。声明外部函数时，需要按照 C 函数实际的参数和返回值类型来写。
+
+### C 字符串转换
+
+`string.to_cstr()` 可以获取以 `\0` 结尾的 C 字符串指针。反过来，要把 C 返回的 `libc.cstr` 转成 Nax 字符串，在 `.x` 中不能调用依赖 GC 的 `cstr.to_string()`（会编译报错），需要使用 `string.from_cstr` 传入分配器，使用完毕后释放
+
+```nax
+import allocator as ac
+import libc
+
+fn main() {
+    var raw = libc.strdup('hello'.to_cstr())
+    defer libc.free(raw as anyptr)
+
+    var s = string.from_cstr(&ac.heap, raw)
+    defer s.deinit()
+    println(s, s.len()) // hello 5
+}
+```
+
+### C 回调与链接选项
+
+如果需要把回调函数交给 C 代码调用，回调函数必须定义在 `.x` 文件中，且不能捕获外层变量。`.n` 函数依赖协程与 GC 环境，不支持由 C 直接回调。
+
+使用内置 ELF / Mach-O 链接器构建时，默认会开启死代码剥离（`--gc-sections` / `-dead_strip`），自动丢弃从入口不可达的函数与数据；纯 `.x` 程序也不会携带 GC 和协程调度器所需的元数据。常用的 `--ldflags` 选项包括：
+
+- `-s`：剥离符号表中的定义名称以减小产物体积。
+- `-no_exported_symbols`：在 macOS 上移除导出表。
+- `-u _name`：在 macOS 上保留仅通过 `dlsym` 查找的符号，避免被死代码剥离移除。
+- `--no-gc-sections`：关闭默认的死代码剥离。
+
+## 宏
+
+宏通过 `@` 调用，在编译时展开。上面使用泛型函数交换两个变量的值，需要传入变量的地址。换成宏，可以直接传入变量名
+
+```nax
+macro swap(ident a, ident b) -> quote {
+    var tmp = $a
+    $a = $b
+    $b = tmp
+}
+
+fn main() {
+    int a = 1
+    int b = 2
+    int tmp = 100
+    @swap(a, b)
+    println(a, b, tmp) // 2 1 100
+}
+```
+
+`ident` 表示参数是标识符。展开时 `$a`、`$b` 会替换成调用时传入的变量名，宏中声明的 tmp 和 main 中的 tmp 是两个变量。
+
+在底层内存操作和汇编中，内置宏 `@sizeof(T)` 和 `@offsetof(T, field)` 可以分别获取类型的字节大小和结构体字段的字节偏移量
+
+```nax
+type header_t = struct {
+    u32 magic
+    i64 length
+}
+
+fn main() {
+    println(@sizeof(header_t), @offsetof(header_t, length)) // 16 8
+}
+```
+
+## 可移植汇编
+
+假设要写一个函数，接收两个整数 a 和 b，返回 `a + b`。使用 `fn` 和 `asm` 分别实现如下
+
+```nax
+fn add(i64 a, i64 b):i64 {
+    return a + b
+}
+
+asm add2(i64 a, i64 b):i64 {
+    i64 sum = ADD a, b
+    RET sum
+}
+
+fn main() {
+    println(add(3, 4)) // 7
+    println(add2(3, 4)) // 7
+}
+```
+
+`asm` 只能在 `.x` 文件中声明。函数名称、参数、返回值和调用方式都和 `fn` 一样，区别在于函数体中直接使用指令。
+
+先看第一行 `i64 sum = ADD a, b`。`ADD` 是加法指令，a 和 b 是这条指令读取的两个值，也叫源操作数。`=` 左边的 sum 用来存放计算结果。调用 `add2(3, 4)` 时，执行完这一行 sum 的值是 7。接下来的 `RET sum` 将 7 返回给调用方。
+
+这里的 `ADD` 是 nax 定义的指令。将这个函数分别编译到 arm64、amd64 和 riscv64 时，编译器会选择对应架构的机器指令，并为 a、b 和 sum 分配寄存器。换一个目标架构，`add2` 的源码可以直接复用，这就是这里说的可移植。
+
+### 变量和立即数
+
+寄存器是 CPU 中用来暂存数据的位置。先使用普通变量就可以写出一个完整的汇编函数，具体使用哪个寄存器由编译器决定。
+
+```nax
+asm twice_plus_one(i64 n):i64 {
+    i64 result = MOV n
+    result = ADD result, n
+    result = ADD result, 1
+    RET result
+}
+
+fn main() {
+    println(twice_plus_one(3)) // 7
+}
+```
+
+| 指令 | 执行过程 | result 的值 |
+| --- | --- | --- |
+| `i64 result = MOV n` | 将 n 的值复制给 result，n 仍然是 3 | 3 |
+| `result = ADD result, n` | 读取原来的 result 和 n，相加后写回 result | 6 |
+| `result = ADD result, 1` | 加上直接写在指令中的常量 1，这个 1 叫立即数 | 7 |
+
+`i64 result = MOV n` 也可以简写成 `i64 result = n`。如果能从操作数推导出结果类型，第一次赋值时也可以省略类型，比如 `result = ADD n, n`。
+
+一行只能写一条指令。计算 `a * b + c` 时，先把乘积存放在一个变量中，再做加法
+
+```nax
+asm mul_add(i64 a, i64 b, i64 c):i64 {
+    // r = ADD (MUL a, b), c // x 不能嵌套指令
+    product = MUL a, b
+    r = ADD product, c
+    RET r
+}
+
+fn main() {
+    println(mul_add(3, 4, 5)) // 17
+}
+```
+
+### 整数运算
+
+下面的 a 和 b 是 i64，分别取 17 和 5，u 和 v 是 u64，也分别取 17 和 5。减法、除法和取余都要注意两个操作数的顺序。
+
+| 写法 | 作用 | 结果 |
+| --- | --- | --- |
+| `r = ADD a, b` | a 加 b | 22 |
+| `r = SUB a, b` | a 减 b | 12 |
+| `r = MUL a, b` | a 乘 b | 85 |
+| `r = NEG a` | 取 a 的相反数 | -17 |
+| `r = SDIV a, b` | 有符号整数除法，取商 | 3 |
+| `r = SREM a, b` | 有符号整数除法，取余数 | 2 |
+| `r = UDIV u, v` | 无符号整数除法，取商 | 3 |
+| `r = UREM u, v` | 无符号整数除法，取余数 | 2 |
+
+为什么除法要区分有符号和无符号？以一个字节为例，`0xff` 按 i8 解释是 -1，按 u8 解释是 255。同样的二进制数据，参与除法时结果会不同。
+
+```nax
+asm quotient(i64 a, i64 b):i64 {
+    q = SDIV a, b
+    RET q
+}
+
+asm remainder(i64 a, i64 b):i64 {
+    r = SREM a, b
+    RET r
+}
+
+fn main() {
+    println(quotient(-17, 5), remainder(-17, 5)) // -3 -2
+}
+```
+
+有符号整数除法向 0 取整。这里 `-3 * 5 + (-2)` 刚好等于 -17。
+
+### 浮点运算
+
+计算两个浮点数的平均值时，先通过 `FADD` 求和，再通过 `FDIV` 除以 2.0
+
+```nax
+asm average(f64 a, f64 b):f64 {
+    f64 sum = FADD a, b
+    f64 two = 2.0
+    result = FDIV sum, two
+    RET result
+}
+
+fn main() {
+    println(average(3.0, 4.0)) // 3.500000
+}
+```
+
+下表中 a 和 b 分别为 3.0 和 4.0。浮点数使用带 F 前缀的运算指令，直接写 `ADD a, b` 会编译报错。
+
+| 写法 | 作用 | 结果 |
+| --- | --- | --- |
+| `r = FADD a, b` | 浮点加法 | 7.0 |
+| `r = FSUB a, b` | 浮点减法 | -1.0 |
+| `r = FMUL a, b` | 浮点乘法 | 12.0 |
+| `r = FDIV a, b` | 浮点除法 | 0.75 |
+| `r = FNEG a` | 浮点取负 | -3.0 |
+
+### 位运算
+
+假设一个 u64 中存放了多个字节，如何取出从低位开始的第 2 个字节？
+
+```nax
+asm second_byte(u64 n):u64 {
+    shifted = SHR n, 8
+    result = AND shifted, 0xff
+    RET result
+}
+
+fn main() {
+    println(second_byte(0x123456)) // 52
+}
+```
+
+`SHR` 将 `0x123456` 右移 8 位得到 `0x1234`，再和 `0xff` 做按位与，保留最低 8 位，得到 `0x34`，也就是十进制的 52。
+
+| 写法 | 作用 |
+| --- | --- |
+| `r = AND a, b` | 按位与，对应的两位都是 1 时结果为 1 |
+| `r = OR a, b` | 按位或，对应的两位中至少有一位是 1 时结果为 1 |
+| `r = XOR a, b` | 按位异或，对应的两位不同时结果为 1 |
+| `r = NOT a` | 按位取反，0 变成 1，1 变成 0 |
+| `r = SHL a, 1` | 左移 1 位，低位补 0 |
+| `r = SHR a, 1` | 逻辑右移 1 位，高位补 0 |
+| `r = SAR a, 1` | 算术右移 1 位，高位补原来的符号位 |
+
+例如 i64 类型的 -8，执行 `SAR` 右移 1 位后还是负数，结果是 -4。执行 `SHR` 时最高位补 0，得到的是一个正数。
+
+### 读写内存
+
+下面将数组中下标为 i 的元素加 1，并返回修改后的值
+
+```nax
+asm increment(ptr<[i64;3]> p, i64 i):i64 {
+    anyptr addr = LEA [p + i * 8]
+    i64 value = LD [addr]
+    value = ADD value, 1
+    [addr] = ST value
+    RET value
+}
+
+fn main() {
+    [i64;3] list = [10, 20, 30]
+    println(increment(&list, 1)) // 21
+    println(list[1]) // 21
+}
+```
+
+`p` 指向数组的起始位置。一个 i64 占 8 个字节，所以第 0 个元素的地址是 p，第 1 个元素的地址是 p 加 8，第 2 个元素的地址是 p 加 16。
+
+| 写法 | 作用 | i 为 1 时 |
+| --- | --- | --- |
+| `anyptr addr = LEA [p + i * 8]` | 计算地址 | addr 指向 `list[1]` |
+| `i64 value = LD [addr]` | 从地址处读取一个 i64 | value 得到 20 |
+| `value = ADD value, 1` | 修改变量 | value 变成 21，数组中的值还是 20 |
+| `[addr] = ST value` | 将 value 写回内存 | `list[1]` 变成 21 |
+
+只读一次时可以直接写 `i64 value = LD [p + i * 8]`。`LD` 需要知道读取多少字节，所以要指定目标类型。`ST` 根据写入值的类型决定写入多少字节，写立即数时可以写成 `[p] = ST 5 as i64`。
+
+地址的完整写法是 `[base + index * scale + disp]`。base 是起始地址，index 是下标，scale 可以取 1、2、4 或 8，disp 是额外的字节偏移量。比如 `[p + i * 8 + 8]` 指向下一个 i64。访问前需要自己保证地址有效，传给上例的 i 只能是 0、1 或 2。
+
+#### 结构体字段偏移
+
+在汇编的内存操作数和立即数中，可以直接使用 `@offsetof(T, field)` 和 `@sizeof(T)` 参与偏移计算，不需要手算对齐后的字节偏移
+
+```nax
+type pair_t = struct {
+    i32 a
+    i64 b
+}
+
+asm sum_b(ptr<[pair_t;2]> p):i64 {
+    i64 first = LD [p + @offsetof(pair_t, b)]
+    i64 second = LD [p + @sizeof(pair_t) + @offsetof(pair_t, b)]
+    r = ADD first, second
+    RET r
+}
+
+fn main() {
+    [pair_t;2] list = [pair_t{a: 1, b: 10}, pair_t{a: 2, b: 32}]
+    println(sum_b(&list)) // 42
+}
+```
+
+#### 在栈上申请空间
+
+`stack` 用来在当前函数的栈帧中预留空间。下面申请 16 个字节，分别在偏移量 0 和 8 的位置写入两个 i64，再交换它们的位置
+
+```nax
+asm swap_first(ptr<[i64;2]> p) {
+    i64 a = LD [p]
+    i64 b = LD [p + 8]
+    [p] = ST b
+    [p + 8] = ST a
+    RET
+}
+
+asm first_after_swap(i64 a, i64 b):i64 {
+    stack [i64;2] buf
+    ptr<[i64;2]> p = LEA buf
+    [p] = ST a
+    [p + 8] = ST b
+    swap_first(p)
+    i64 result = LD [p]
+    RET result
+}
+
+fn main() {
+    println(first_after_swap(3, 7)) // 7
+}
+```
+
+`LEA buf` 取得这块空间的起始地址。函数返回后 buf 的生命周期就结束了，所以这里将第一个元素读取出来返回，不能返回 buf 的地址供调用方继续使用。
+
+### 类型转换
+
+转换指令需要指定结果类型。比如将一个 i8 转换成 i64，原来的 8 位放在低位，多出来的 56 位填什么？
+
+```nax
+asm signed_value(i8 n):i64 {
+    i64 r = SEXT n
+    RET r
+}
+
+asm unsigned_value(i8 n):u64 {
+    u64 r = UEXT n
+    RET r
+}
+
+fn main() {
+    println(signed_value(-1), unsigned_value(-1)) // -1 255
+}
+```
+
+i8 的 -1 对应的 8 位全是 1。`SEXT` 使用原来的符号位填充高位，所以结果仍然是 -1。`UEXT` 使用 0 填充高位，只有低 8 位是 1，所以结果是 255。
+
+| 写法 | 作用 |
+| --- | --- |
+| `i64 r = SEXT n` | 有符号扩展，保留符号 |
+| `u64 r = UEXT n` | 零扩展，高位补 0 |
+| `u8 r = TRUNC n` | 截断整数，只保留低 8 位，例如 258 得到 2 |
+| `f64 r = FEXT x` | 将 f32 扩展为 f64 |
+| `f32 r = FTRUNC x` | 将 f64 转换为 f32，可能损失精度 |
+| `i64 r = FTOSI x` | 浮点数转有符号整数，舍去小数部分 |
+| `u64 r = FTOUI x` | 浮点数转无符号整数，输入应在目标类型的表示范围内 |
+| `f64 r = SITOF n` | 有符号整数转浮点数 |
+| `f64 r = UITOF n` | 无符号整数转浮点数 |
+| `u32 r = BITCAST x` | 将 f32 的 32 位原样当作 u32 读取，源类型和目标类型需要等宽 |
+
+同样是将 1.0 转换成 u32，下面两种写法的结果有什么区别？
+
+```nax
+asm value(f32 x):u32 {
+    u32 n = FTOUI x
+    RET n
+}
+
+asm bits(f32 x):u32 {
+    u32 n = BITCAST x
+    RET n
+}
+
+fn main() {
+    println(value(1.0)) // 1
+    println(bits(1.0)) // 1065353216
+}
+```
+
+`FTOUI` 得到数值 1。`BITCAST` 保留了浮点数 1.0 的二进制表示 `0x3f800000`，将它当作无符号整数打印就得到了 1065353216。
+
+### 比较和跳转
+
+如果要判断 `a < b`，可以使用 `SLT` 把结果保存到一个 bool 变量中，也可以使用 `BLT`，条件成立时直接跳到指定位置。
+
+```nax
+asm less(i64 a, i64 b):bool {
+    bool ok = SLT a, b
+    RET ok
+}
+
+asm min_value(i64 a, i64 b):i64 {
+    BLT a, b, smaller
+    RET b
+smaller:
+    RET a
+}
+
+fn main() {
+    println(less(3, 5), min_value(3, 5)) // true 3
+    println(less(7, 5), min_value(7, 5)) // false 5
+}
+```
+
+`smaller:` 是一个标签，标记下一条指令的位置。第一次调用 `min_value` 时，3 小于 5，跳到 smaller 执行 `RET a`。第二次调用时，7 小于 5 这个条件不成立，继续执行下一行的 `RET b`。
+
+#### 比较结果赋给变量
+
+下面每一格都是一条指令的写法，r 的类型是 bool。对整数判断相等时只需要比较各位是否相同，有符号和无符号整数都使用 `SEQ` 和 `SNE`。
+
+| 条件 | 有符号整数 | 无符号整数 | 浮点数 |
+| --- | --- | --- | --- |
+| a 等于 b | `r = SEQ a, b` | `r = SEQ a, b` | `r = FSEQ a, b` |
+| a 不等于 b | `r = SNE a, b` | `r = SNE a, b` | `r = FSNE a, b` |
+| a 小于 b | `r = SLT a, b` | `r = ULT a, b` | `r = FSLT a, b` |
+| a 小于等于 b | `r = SLE a, b` | `r = ULE a, b` | `r = FSLE a, b` |
+| a 大于 b | `r = SGT a, b` | `r = UGT a, b` | `r = FSGT a, b` |
+| a 大于等于 b | `r = SGE a, b` | `r = UGE a, b` | `r = FSGE a, b` |
+
+#### 条件成立时跳转
+
+最后一个操作数 done 是要跳转到的标签名称，使用时可以换成自己定义的标签。声明标签时带冒号 `done:`，跳转时只写 `done`。
+
+| 跳转条件 | 有符号整数 | 无符号整数 | 浮点数 |
+| --- | --- | --- | --- |
+| a 等于 b | `BEQ a, b, done` | `BEQ a, b, done` | `FBEQ a, b, done` |
+| a 不等于 b | `BNE a, b, done` | `BNE a, b, done` | `FBNE a, b, done` |
+| a 小于 b | `BLT a, b, done` | `BULT a, b, done` | `FBLT a, b, done` |
+| a 小于等于 b | `BLE a, b, done` | `BULE a, b, done` | `FBLE a, b, done` |
+| a 大于 b | `BGT a, b, done` | `BUGT a, b, done` | `FBGT a, b, done` |
+| a 大于等于 b | `BGE a, b, done` | `BUGE a, b, done` | `FBGE a, b, done` |
+
+### 循环
+
+前面通过 `for i in 0..n` 遍历下标。在汇编中可以使用两个标签，一个标记循环开始的位置，另一个标记循环结束的位置。`JMP loop` 表示无条件跳到 loop。
+
+下面计算两个数组的点积，也就是将相同下标的两个元素相乘，再将所有乘积加起来。这里 n 表示参与计算的元素个数，取值范围是 0 到 4。
+
+```nax
+asm dot(ptr<[f64;4]> a, ptr<[f64;4]> b, u64 n):f64 {
+    f64 acc = 0.0
+    u64 i = 0
+loop:
+    BUGE i, n, done // i >= n 时跳转到 done
+    f64 x = LD [a + i * 8] // 读取内存
+    f64 y = LD [b + i * 8]
+    p = FMUL x, y // p 的类型由 x、y 推导为 f64
+    acc = FADD acc, p
+    i = ADD i, 1
+    JMP loop
+done:
+    RET acc
+}
+
+fn main() {
+    [f64;4] a = [1.0, 2.0, 3.0, 4.0]
+    [f64;4] b = [5.0, 6.0, 7.0, 8.0]
+    println(dot(&a, &b, 4)) // 70.000000
+}
+```
+
+第一次执行 `BUGE i, n, done` 时，i 是 0，n 是 4，继续向下执行。两条 `LD` 分别取出 1.0 和 5.0，`FMUL` 得到 5.0，`FADD` 将它累加到 acc 中。最后将 i 加 1，通过 `JMP loop` 回到循环开始的位置。
+
+| i | x | y | p | 累加后的 acc |
+| --- | --- | --- | --- | --- |
+| 0 | 1 | 5 | 5 | 5 |
+| 1 | 2 | 6 | 12 | 17 |
+| 2 | 3 | 7 | 21 | 38 |
+| 3 | 4 | 8 | 32 | 70 |
+
+当 i 等于 4 时，`BUGE` 跳转到 done，执行 `RET acc`。把判断写在读取数组之前，n 为 0 时就可以直接返回 0.0。
+
+### 函数调用和返回值
+
+在 `asm` 中调用函数时，可以直接使用 `函数名(参数)`。编译器会按照目标平台的调用约定传递参数并取得返回值。
+
+```nax
+fn square(i64 x):i64 {
+    return x * x
+}
+
+asm sum_squares(i64 a, i64 b):i64 {
+    i64 x = square(a)
+    i64 y = square(b)
+    r = ADD x, y
+    RET r
+}
+
+fn main() {
+    println(sum_squares(3, 4)) // 25
+}
+```
+
+第一次调用 `square(3)` 得到 9，第二次调用 `square(4)` 得到 16，最后通过 `RET r` 返回 25。如果函数没有返回值，直接写 `RET`，例如前面的 `swap_first`。
+
+`NOP` 是空操作，执行后继续下一条指令。它没有参数和返回值，可以单独写在一行。
+
+### 指定寄存器
+
+如果需要自己指定寄存器，可以将变量名写成 `R0`、`S0` 等。比如 `i64 R0 = n` 表示将 n 放到 R0 中，之后可以直接写 `R0 = ADD R0, 1`。
+
+| 名称 | 用途 |
+| --- | --- |
+| `R0` 到 `R11` | 存放整数或地址，调用其他函数时可能被改写 |
+| `S0` 到 `S11` | 存放整数或地址，按调用约定由被调用方保存和恢复 |
+| `F0` 到 `F11` | 存放浮点数 |
+| `V0` 到 `V11` | 存放向量 |
+| `SP`、`FP` | 栈指针和帧指针，修改后需自行恢复 |
+
+这些是 nax 定义的通用名称，各架构能直接使用的寄存器数量不同。命名寄存器只在从写入到最后一次读取之间被占用，不再读之后就会释放给普通变量。普通 `asm` 函数中超出目标架构寄存器数量的名称会当作普通变量处理。
+
+#### #naked 和 CALL
+
+普通函数进入时可能需要在栈上为局部变量留出空间，返回时再恢复。添加 `#naked` 后，编译器不会为函数建立栈帧，不能使用 `stack`，也不再按平台调用约定绑定参数。
+
+`#naked` 汇编函数必须在签名中显式写出参数和返回值所在的寄存器，函数体中 `RET` 不带返回值。调用它时使用 `CALL`，并按签名写出传入和返回的寄存器
+
+```nax
+#naked
+asm add2(i64 R5, i64 R3): i64 R5 {
+    R5 = ADD R5, R3
+    RET
+}
+
+#naked
+asm div_mod(i64 R0, i64 R1): (i64 R2, i64 R3) {
+    R2 = SDIV R0, R1
+    R3 = SREM R0, R1
+    RET
+}
+
+asm calc(i64 a, i64 b):i64 {
+    i64 R5 = a
+    i64 R3 = b
+    R5 = CALL add2(R5, R3)
+
+    i64 R0 = R5
+    i64 R1 = 10
+    R2, R3 = CALL div_mod(R0, R1)
+    i64 out = MUL R2, 100
+    out = ADD out, R3
+    RET out
+}
+
+fn main() {
+    println(calc(40, 7)) // 407
+}
+```
+
+`CALL` 只发出原始调用指令，不会自动搬运参数或保存寄存器，传入和接收的寄存器必须与 `#naked` 函数的签名完全一致（否则编译报错）。如上例所示，`#naked` 函数也支持通过 `(i64 R2, i64 R3)` 声明多个返回寄存器。
+
+如果希望从普通 `fn` 按目标平台 ABI 直接调用某个 `#naked` 函数，可以用 `#target` 在签名中写对应平台的 ABI 寄存器（如 `arm64.X0`、`amd64.RDI`）。调用普通函数时仍然直接写 `x = square(a)`，`CALL` 只接收寄存器而不搬运变量。
+
+### 向量指令
+
+前面的 `FADD` 一次计算两个浮点数的和。如果两个数组各有 4 个 f32，要将对应位置的元素相加，可以使用 `f32x4` 一次处理 4 个数。这种一条指令对多组数据执行相同操作的方式称为 SIMD。
+
+```nax
+asm add_four(ptr<[f32;4]> a, ptr<[f32;4]> b) {
+    f32x4 x = VLD [a]
+    f32x4 y = VLD [b]
+    z = VADD x, y
+    [a] = VST z
+    RET
+}
+
+fn main() {
+    [f32;4] a = [1.0, 2.0, 3.0, 4.0]
+    [f32;4] b = [10.0, 20.0, 30.0, 40.0]
+    add_four(&a, &b)
+    println(a[0], a[1], a[2], a[3]) // 11.000000 22.000000 33.000000 44.000000
+}
+```
+
+一个 f32 占 4 个字节，`f32x4` 一共占 16 个字节。`VLD` 会从起始地址连续读取 16 个字节，`VST` 也会一次写回 16 个字节。上例中 `VADD` 的结果仍然有 4 个元素。
+
+| 写法 | 作用 |
+| --- | --- |
+| `f32x4 x = VLD [a]` | 从 a 指向的内存中读取 4 个 f32 |
+| `[a] = VST x` | 将 x 中的 4 个元素依次写入内存 |
+| `z = VADD x, y` | 对应位置的元素相加 |
+| `z = VSUB x, y` | 对应位置的元素相减，顺序是 x 减 y |
+| `z = VMUL x, y` | 对应位置的元素相乘，支持浮点数和 16、32 位整数 |
+| `z = VDIV x, y` | 对应位置的元素相除，只支持浮点数 |
+| `z = VAND x, y` | 两个向量按位与 |
+| `z = VOR x, y` | 两个向量按位或 |
+| `z = VXOR x, y` | 两个向量按位异或 |
+
+向量宽度可以是 128、256 或 512 位。比如 `f64x8` 占 512 位，当一个硬件寄存器放不下时，编译器会拆分到多个寄存器中处理。当前 arm64 和 amd64 支持这些向量指令，riscv64 暂不支持。
+
+下面将数组中的每个元素连续翻倍 3 次。每次执行 `V0 = VADD V0, V0` 都把当前向量和自身相加，接着通过 `VST` 写回数组。
+
+```nax
+asm scale(ptr<[f64;8]> p, i64 n):f64 {
+    ptr<[f64;8]> R0 = p // 第一次使用寄存器时声明它的类型
+    i64 S0 = n
+    BLE S0, 0, done
+loop:
+    f64x8 V0 = VLD [R0]
+    V0 = VADD V0, V0
+    [R0] = VST V0
+    S0 = SUB S0, 1
+    BGT S0, 0, loop
+done:
+    f64 F0 = LD [R0]
+    RET F0
+}
+
+fn main() {
+    [f64;8] v = [1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0]
+    println(scale(&v, 3), v[7]) // 8.000000 64.000000
+}
+```
+
+第一个元素从 1 变成 2、4、8，最后一个元素从 8 变成 16、32、64。这里先判断 n 是否小于等于 0，避免在不需要翻倍时执行循环。
+
+> amd64 默认使用 SSE 指令，编译时添加 `--cpu x86-64-v3` 或 `--cpu x86-64-v4` 可以使用 AVX2 或 AVX-512 指令。
+
+### 自定义指令 inst
+
+两个 u64 相乘，完整的乘积最多需要 128 位。`MUL` 得到低 64 位，如果想取高 64 位，可以自己定义一条 `MULH` 指令。
+
+括号中是指令读取的操作数，冒号后面的括号中是指令改写的寄存器，函数体在编译时执行，返回这条指令的机器码。`inst` 必须通过 `#target`（或文件级 `#!target`）指定架构，加 `pub` 可导出给其他模块使用，调用方式和内置指令一致。下面给出了 arm64 和 amd64 两种实现。
+
+```nax
+// 计算 a * b 的高 64 位
+#target arm64
+inst MULH(reg a, reg b):(reg hi) -> {
+    // umulh hi, a, b
+    return 0x9bc07c00 | (b.id << 16) | (a.id << 5) | hi.id
+}
+
+#target amd64
+inst MULH(amd64.RAX a, reg b):(amd64.RDX hi, amd64.RAX _) -> {
+    // mul b: rdx:rax = rax * b
+    u8 rex = (0x48 | (b.id >> 3)) as u8
+    u8 modrm = (0xe0 | (b.id & 7)) as u8
+    return [rex, 0xf7, modrm]
+}
+
+asm mul_high(u64 a, u64 b):u64 {
+    u64 h = MULH a, b // v
+    // u64 h2 = @MULH(a, b) // x inst 只能像指令一样调用
+    RET h
+}
+
+fn main() {
+    println(mul_high(0xffffffffffffffff, 3), mul_high(0x10000000000, 0x10000000000)) // 2 65536
+}
+```
+
+调用 `MULH a, b` 时，编译器根据目标架构选取同名的 `inst` 声明。arm64 的实现将寄存器编号填入指令编码，amd64 的实现要求第一个操作数在 RAX 中，乘积的高 64 位放到 RDX，低 64 位写入 RAX。要在其他架构上使用这个例子，还需要为那个架构实现 `MULH`。
+
+如果指令有多个输出寄存器，可以在冒号后依次列出，例如 `:(reg lo, reg hi)`，调用时写成 `u64 lo, u64 hi = UMUL a, b`。没有输出时省略 `:(...)`，没有输入时写 `()`。
+
+#### 多分支匹配
+
+同一条指令既需要接受寄存器又需要接受立即数时，可以在 `inst NAME { ... }` 中写多个分支，编译器按调用时的操作数类型匹配对应分支。
+
+```nax
+#target arm64
+inst ADDX {
+    (reg rn, reg rm):(reg rd) -> {
+        u32 sf = (rd.size == 8) ? 1 : 0
+        return (sf << 31) | 0x0b000000 | (rm.id << 16) | (rn.id << 5) | rd.id
+    }
+    (reg rn, imm n):(reg rd) -> {
+        @assert(n.val >= 0 && n.val < 4096, 'imm12 out of range')
+        u32 sf = (rd.size == 8) ? 1 : 0
+        return (sf << 31) | 0x11000000 | ((n.val as u32) << 10) | (rn.id << 5) | rd.id
+    }
+}
+
+#target amd64
+inst ADDX {
+    (reg64 rn, reg64 rm):(reg64 rd) -> {
+        u8 rex = (0x48 | ((rd.id >> 3) << 2) | ((rm.id >> 3) << 1) | (rn.id >> 3)) as u8
+        u8 modrm = (0x44 | ((rd.id & 7) << 3)) as u8
+        u8 sib = (((rm.id & 7) << 3) | (rn.id & 7)) as u8
+        return [rex, 0x8d, modrm, sib, 0x00]
+    }
+    (reg64 rn, imm n):(reg64 rd) -> {
+        @assert(n.val >= 0 && n.val < 4096, 'imm12 out of range')
+        u8 rex = (0x48 | ((rd.id >> 3) << 2) | (rn.id >> 3)) as u8
+        u8 modrm = (0x84 | ((rd.id & 7) << 3)) as u8
+        u8 sib = (0x20 | (rn.id & 7)) as u8
+        u32 v = n.val as u32
+        return [rex, 0x8d, modrm, sib, @bits(v, 7, 0) as u8, @bits(v, 15, 8) as u8, @bits(v, 23, 16) as u8, @bits(v, 31, 24) as u8]
+    }
+}
+
+asm addx(i64 a, i64 b):i64 {
+    i64 c = ADDX a, b
+    i64 d = ADDX c, 100
+    RET d
+}
+
+fn main() {
+    println(addx(20, 30)) // 150
+}
+```
+
+#### 操作数种类与属性
+
+| 操作数种类 | 说明 | 可用属性 |
+| --- | --- | --- |
+| `reg`、`reg32`、`reg64`、`freg`、`vreg` | 整数、浮点、向量寄存器，或指定硬件寄存器（如 `amd64.RAX`） | `.id`（硬件编号）、`.size`（字节数）、`.is_sp`（是否为栈指针） |
+| `imm` | 立即数 | `.val`（有符号 i64）、`.uval`（无符号 u64） |
+| `mem` | 内存地址操作数，如 `[a + 16]`、`[a + i * 8]` | `.base`（基址寄存器）、`.disp`（偏移量）、`.has_index`（是否有变址）、`.index`、`.scale` |
+| `label` | 跳转目标标签 | `.offset`（目标相对当前指令起始位置的字节偏移） |
+
+访问 `mem` 的 `.index` 和 `.scale` 之前需先判断 `.has_index`。下面用 `mem` 实现内存加载指令 `LDX`（arm64 示例）：
+
+```nax
+#target arm64
+inst LDX(mem m):(reg64 rd) -> {
+    if m.has_index {
+        @assert(m.scale == 8, 'scale must be 8')
+        return 0xf8607800 | (m.index.id << 16) | (m.base.id << 5) | rd.id
+    }
+    @assert(m.disp >= 0 && (m.disp & 7) == 0, 'disp must be a multiple of 8')
+    return 0xf9400000 | (((m.disp / 8) as u32) << 10) | (m.base.id << 5) | rd.id
+}
+
+#target arm64
+asm load(ptr<[u64;4]> a, u64 i):u64 {
+    u64 x = LDX [a + 16]
+    u64 y = LDX [a + i * 8]
+    r = ADD x, y
+    RET r
+}
+
+fn main() {
+    [u64;4] a = [10, 20, 30, 40]
+    println(load(&a, 1), load(&a, 3)) // 50 70
+}
+```
+
+用 `label` 实现非零跳转指令 `BNZ`（arm64 与 amd64）：
+
+```nax
+#target arm64
+inst BNZ(reg r, label target) -> {
+    i64 off = target.offset
+    @assert((off & 3) == 0 && @fits_signed(off, 21), 'branch target out of range')
+    u32 imm19 = @bits(off as u32, 20, 2)
+    return 0xb5000000 | (imm19 << 5) | r.id
+}
+
+#target amd64
+inst BNZ(reg64 r, label target) -> {
+    // test r, r; jnz rel32（偏移相对本指令末尾计算）
+    u8 rex = (0x48 | ((r.id >> 3) << 2) | (r.id >> 3)) as u8
+    u8 modrm = (0xc0 | ((r.id & 7) << 3) | (r.id & 7)) as u8
+    u32 rel = (target.offset - 9) as u32
+    return [rex, 0x85, modrm, 0x0f, 0x85, @bits(rel, 7, 0) as u8, @bits(rel, 15, 8) as u8, @bits(rel, 23, 16) as u8, @bits(rel, 31, 24) as u8]
+}
+
+asm sum_down(u64 n):u64 {
+    u64 acc = 0
+loop:
+    acc = ADD acc, n
+    n = SUB n, 1
+    BNZ n, loop
+    RET acc
+}
+
+fn main() {
+    println(sum_down(5)) // 15
+}
+```
+
+#### 返回值与编译期规则
+
+`inst` 返回的机器码按小端序写入目标代码段：
+
+- 返回带明确宽度的整数（`u8`、`u16`、`u32`、`u64`）时，按该类型的字节宽度写入；不能返回未指定类型的整数字面量。
+- 返回数组（如 `[u8]`、`[u32]`）时，依次按元素宽度写入；未定型整数字面量按单字节 `u8` 写入（0 到 255）。
+- 返回空数组 `[]` 时不输出任何字节，可用于某架构无需生成指令的场景。
+
+函数体在编译期执行，可使用 `@assert`、`@bits`、`@fits_signed`、`@fits_unsigned`、`@popcnt`、`@clz`、`@ctz`、`@rotr` 及 `const fn`。
+
+> 输出寄存器可能和输入寄存器分配到同一个物理寄存器（例如 `R1 = MULH R1, R2`）。如果一条 `inst` 展开为多条机器指令，需要自己保证在读完所有输入前不会提前覆盖输入寄存器，或在寄存器编号相同时选择安全的指令序列。名字写 `_` 表示这个寄存器会被改写，但是不需要结果。带 `label` 的指令在确定偏移前后返回的字节长度必须一致。在 `inst` 函数体中向 `[u8]` 等类型化数组 `push` 或按索引赋值时，元素类型需要与数组一致（其他整数类型需显式 `as u8`）。
+
+### 汇编中的宏
+
+宏也可以在 asm 中使用，展开后是若干条指令。汇编中的宏调用和普通代码中一样，必须使用 `@` 符号；不带 `@` 的指令式写法只用于内置指令和 `inst` 自定义指令
+
+```nax
+macro inc_twice(reg x) -> quote {
+    $x = ADD $x, 1
+    $x = ADD $x, 1
+}
+
+asm f(i64 a):i64 {
+    @inc_twice(a) // v 宏必须使用 @ 调用
+    // inc_twice a // x 不能省略 @
+    RET a
+}
+
+fn main() {
+    println(f(1)) // 3
+}
+```

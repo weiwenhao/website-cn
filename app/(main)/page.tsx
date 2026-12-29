@@ -27,12 +27,7 @@ export default function Home() {
       {/* 02 基准测试：唯一高反差深墨黑带 */}
       <section className="bg-[#0E0E10] py-20 text-[#FAFAF8] lg:py-28">
         <div className="container mx-auto px-4 sm:px-6">
-          <SectionHead
-            index="02"
-            title="基准测试"
-            lead="与 Go、Rust、C、Node.js 对比。Nax 以红色标出，数值轴均从零开始。"
-            tone="ink"
-          />
+          <SectionHead index="02" title="基准测试" tone="ink" />
           <div className="mt-14">
             <Benchmarks />
           </div>

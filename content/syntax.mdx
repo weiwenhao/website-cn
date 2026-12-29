@@ -1,4 +1,4 @@
-# 语法文档
+# N 模式语法
 
 ## 源码结构
 
@@ -13,8 +13,6 @@ fn main() { // fn 用于函数声明，main 函数作为程序的执行入口
 ```
 
 这个程序的功能是在控制台输出 `hello world`
-
-除了 .n 以外，nax 还支持以 .x 作为扩展名称的 X 模式源码，在后续的 X 模式章节介绍。
 
 > 只有 fn、import、var、const、type、errdef、test 这几种语句可以直接在文件顶层声明，并具有全局作用域，添加 pub 后能够被其他模块进行引用，其他语句，如 if、for、return 等只能在函数作用域内进行声明。 
 
@@ -339,21 +337,50 @@ fn sum(int a, int b):int {
 }
 ```
 
-### 匿名函数
+### 匿名函数与闭包
 
-nax 支持匿名函数，并会对匿名函数进行闭包处理。
+nax 支持匿名函数，匿名函数可以捕获外层作用域的变量形成闭包。
 
 ```nax
 fn main() {
-	int c = 3
-	
-	var f = fn(int a, int b):int {
-	    return a + b + c
-	}
-	
-	var result = f(1, 2) // 调用匿名函数
+    int c = 3
+
+    var f = fn(int a, int b):int {
+        return a + b + c
+    }
+
+    var result = f(1, 2) // 6
+    println(result)
 }
 ```
+
+如果捕获的变量会被修改（赋值、取地址、修改字段或元素、调用方法），外层作用域和闭包会通过共享单元访问同一份数据；如果变量只读，则会直接按值拷贝进闭包，不额外分配共享单元。
+
+每个闭包都拥有自己独立的具体类型，捕获的环境内联存放在函数值中。当需要把不同捕获环境的闭包放进同一个变量、数组、map 或结构体字段时，使用 `new T(f)` 将闭包存到堆上，得到统一的类型 `ref<T>`。
+
+```nax
+type callback_t = fn():void
+
+fn main() {
+    string name = 'nax'
+    int count = 0
+
+    [ref<callback_t>] list = []
+    list.push(new callback_t(fn() {
+        println('hello', name)
+    }))
+    list.push(new callback_t(fn() {
+        count += 1
+    }))
+
+    for cb in list {
+        cb() // 直接调用，不需要解引用
+    }
+    println(count) // 1
+}
+```
+
+> `ref<fn(...)>` 必须通过 `new T(f)` 创建，不能直接把函数值赋给 `ref<T>`，调用时写 `cb()` 而非 `(*cb)()`。此外，捕获了变量的闭包不能通过 `as anyptr` 强转。
 
 ### 可变参数
 
@@ -496,7 +523,7 @@ var str = `hello world`
 | map      | heap  | `{T:T}`            | `{int:string} m = {1:'a'}`         | map 可以使用 for 迭代遍历             |
 | set      | heap  | `{T}`              | `{int} s = {1, 2, 3}`              | 集合                            |
 | tup      | stack | `(T)`              | `(int, bool) t = (1, true)`        | 元组                            |
-| function | heap  | `fn(T):T`          | `fn(int,int):int f = fn(a,b){...}` | 函数类型                          |
+| function | stack | `fn(T):T`          | `fn(int,int):int f = fn(a,b){...}` | 函数类型（捕获内联存放；需统一类型时用 `new T(f)` 转为 `ref<T>`） |
 | channel  | heap  | `chan<T>`          | `var c = chan<T>.new()`            | 通信管道                          |
 | struct   | stack | `struct {T field}` | `struct{}`                         | 结构体                           |
 | array    | stack | `[T;n]`            | `[int;3] a = [1,2,3]`              | 固定长度数组                        |
@@ -571,7 +598,7 @@ int bar = foo as int // myint -> int
 myint baz = bar as myint // int -> myint
 ```
 
-字面量在绝大多数场景中支持隐式类型转换，如果无法识别具体类型则默认为 int 或 float 类型。
+字面量在绝大多数场景中支持隐式类型转换，如果无法识别具体类型则默认为 int 或 float 类型。二元运算中，字面量写在左侧时也会根据右侧操作数推导类型（如 `10 * k`）。超过 `INT64_MAX` 的整数字面量只适用于 `u64`（例如 `u64 mask = 0xffffffffffffffff` 或 `0xffffffffffffffff as u64`），直接赋给默认 `int` 或强转到容不下的窄类型（如 `256 as u8`）会编译报错。
 
 ```nax
 f32 a = 1.1 // 自动推导转换
@@ -1126,7 +1153,7 @@ type t2 = struct {
     [u8] list
 }
 
-var size = @sizeof(t2) // vec header size = 48byte
+var size = @sizeof(t2) // vec header size = 56byte
 ```
 
 和 c 语言不同的一点是，在 nax 中使用 array 作为参数时基于值传递。
@@ -2266,19 +2293,25 @@ fn main() {
 nax 内置了一些必须的宏函数，自定义宏不能使用这些名字
 
 ```nax
-var size = @sizeof(i8) // sizeof 读取类型占用栈内存
+type pair_t = struct {
+    i32 a
+    i64 b
+}
+
+var size = @sizeof(pair_t) // 读取类型占用栈内存字节数，16
+var off = @offsetof(pair_t, b) // 读取结构体字段的字节偏移量，8
 
 type double = f64
-var hash = @reflect_hash(double) // 读取类型 hash 值。
+var hash = @reflect_hash(double) // 读取类型 hash 值
 
-@async(delay_sum(1, 2), 0) //  创建协程
+@async(delay_sum(1, 2), 0) // 创建协程
 
 var a = @default(T) // 初始化默认值, 可以用于泛型中的默认值赋值
 ```
 
 ## 函数标签
 
-函数标签是一种特殊的函数声明语法，用于为函数添加元数据或修改函数的行为。标签使用 `#` 符号开头，必须放置在函数声明之前。
+函数标签是一种特殊的函数声明语法，用于为函数或声明添加元数据或修改其行为。标签使用 `#` 符号开头，放置在声明之前。
 
 ### \#linkid
 
@@ -2316,10 +2349,38 @@ fn max<T>(T a, T b):T {
 }
 ```
 
+### \#inline
+
+编译器会自动内联小函数。可以通过 `#inline always` 或 `#inline never` 显式控制某个函数的内联行为
+
+```nax
+#inline always
+fn clamp(int v, int lo, int hi):int {
+    if v < lo {
+        return lo
+    }
+    if v > hi {
+        return hi
+    }
+    return v
+}
+
+#inline never
+fn slow_path(int code):int {
+    return code * 2
+}
+```
+
+`#inline` 只能用于 `fn`，且同一个函数上只能声明一次。标记为 `#inline always` 的函数如果无法内联（例如递归函数），编译时会报错。
+
+### \#target
+
+`#target` 用于按目标平台或架构条件编译单个声明（支持 `fn`、`type`、`const`、`var`、`errdef`、`test`、`macro`、`const fn` 和顶层宏调用，不能用于 `import` 或 `mod`）。需要按文件级别控制时，使用文件首行的 `#!target`，具体用法见下方「跨平台支持」。
+
 
 ## 模块
 
-模块是 nax 中组织代码基本单位。每个 `.n` 或者 `.x` 文件都是一个独立的模块。
+模块是 nax 中组织代码基本单位。每个 `.n` 文件都是一个独立的模块。
 
 ### main 模块
 
@@ -2446,9 +2507,9 @@ $HOME/.nax/package
     │   ├── os.n
     │   └── package.toml
     └── local@v1.0.0
-        ├── local.linux_amd64.n
-        ├── local.linux.n
         ├── local.n
+        ├── unix.n
+        ├── windows.n
         └── package.toml
 
 ```
@@ -2499,21 +2560,71 @@ fn main() {
 }
 ```
 
-> 目录模块需要包含和目录同名的入口文件，例如 utils/utils.n。项目根目录中的文件则使用 mod myproject 声明，也就是 package.toml 中的 name。没有 mod 声明的文件仍然是独立的文件模块。
+> 目录模块需要包含和目录同名的入口文件，例如 utils/utils.n。项目根目录中的文件则使用 mod myproject 声明，也就是 package.toml 中的 name。没有 mod 声明的文件仍然是独立的文件模块。若文件顶部带有 `#!target`，`mod` 紧跟在 `#!target` 之后。
 
 ### 跨平台支持
 
-可以通过文件名区分当前文件的应用平台，例如当使用 `import syscall` 时，会按以下顺序查找导入的模块
+nax 使用文件级指令 `#!target` 和声明级标签 `#target` 选择目标平台或架构的代码，不再通过 `.linux.n`、`.darwin_arm64.n` 这类文件名后缀区分平台。
 
-1. `syscall.{os}_{arch}.n`
-2. `syscall.{os}.n`
-3. `syscall.n`
+**文件级 `#!target`**
 
-当前支持的平台有
-- os: linux、darwin、windows
-- arch: amd64、arm64、riscv64
+`#!target` 必须写在文件的第一条语句位置（`mod` 之前），用于控制整个文件是否参与当前目标的编译。在目录模块中可以按平台拆分文件
 
-使用 `--target` 参数可以进行交叉编译，例如 `nax build --target windows_amd64 main.n`，支持的 target 有 linux_amd64、linux_arm64、linux_riscv64、darwin_amd64、darwin_arm64、windows_amd64
+```nax
+// plat/plat.n
+mod plat
+
+pub fn shared():string {
+    return 'shared'
+}
+
+// plat/unix.n
+#!target linux, darwin
+mod plat
+
+pub fn os_name():string {
+    return 'unix'
+}
+
+// plat/windows.n
+#!target windows
+mod plat
+
+pub fn os_name():string {
+    return 'windows'
+}
+```
+
+**声明级 `#target`**
+
+在同一个文件中，也可以用 `#target` 为不同平台分别提供声明
+
+```nax
+#target linux, darwin
+const SEP = '/'
+
+#target windows
+const SEP = '\\'
+
+#target arm64
+fn arch_name():string {
+    return 'arm64'
+}
+
+#target amd64, riscv64
+fn arch_name():string {
+    return 'other'
+}
+```
+
+`#target` 可用于 `fn`、`type`、`const`、`var`、`errdef`、`test`、`macro`、`const fn` 和顶层宏调用，不能用于 `import` 和 `mod`。多个目标使用逗号分隔，表示满足其中任意一个即生效；只支持正向列举，不支持 `!` 取反，也不支持在同一个声明上重复写多个 `#target`。
+
+当前支持的目标名称有
+- os: `linux`、`darwin`、`windows`
+- arch: `amd64`、`arm64`、`riscv64`
+- 组合: `linux_amd64`、`linux_arm64`、`linux_riscv64`、`darwin_amd64`、`darwin_arm64`、`windows_amd64`
+
+使用 `--target` 参数可以进行交叉编译，例如 `nax build --target windows_amd64 main.n`。
 
 ### 冲突处理
 
@@ -2587,7 +2698,9 @@ Test [2/2] add_negative ... OK
 
 不仅仅是 C 语言，只要是能够生成静态库的编程语言，nax 都能够方便的与之交互。但在 linux 中 nax 是基于 musl libc 进行静态编译的，所以静态库也需要基于 musl libc 进行纯 static 编译。推荐使用 musl-gcc 组件来编译静态库。
 
-nax 默认使用内置的 ELF/Mach-O/COFF 链接器，但也可以自定义链接器和链接参数，所以也可以通过链接参数进行静态库的引用，如
+nax 默认使用内置的 ELF/Mach-O/COFF 链接器。在 ELF 和 Mach-O 平台上，内置链接器默认开启死代码剥离（`--gc-sections` / `-dead_strip`），自动移除从入口不可达的代码和数据；如需关闭可传入 `--no-gc-sections`，macOS 上若 C 库函数仅通过 `dlsym` 查找，可通过 `-u _name` 保留。通过 `--ldflags "-s -no_exported_symbols"` 还可以剥离符号表和 macOS 导出表以减小体积（不影响 panic 栈追踪）。
+
+也可以自定义外部链接器和链接参数来引用静态库，如
 
 ```sh
 nax build --ld '/usr/bin/ld' --ldflags '-nostdlib -static -lm -luv' main.n
@@ -2689,319 +2802,20 @@ anyptr c_ptr = time_info as anyptr
 ### 注意事项
 
 - c 语言是内存不安全的，所以需要格外注意内存相关问题。使用 ptr 和 anyptr 可以轻易的绕开 nax 编程语言的安全检查
-- nax 编程语言是基于协作式调度的，当调用阻塞的 c 函数，如 sleep、read、write 等，会导致 nax 调度器阻塞。调度器阻塞会导致其他协程无法运行，并且无法进行 GC 处理。
-
-## X 模式
-
-nax 有两种运行模式，通过文件后缀区分，.n 文件包含 GC，整个运行时都在协程调度中，大多数应用场景都使用该模式，.x 文件则不使用 GC 和协程，需要手动管理内存分配，适用于高性能应用场景，这种模式称为 X 模式。
-
-```nax
-// main.x
-fn main() {
-    println('hello world')
-}
-```
-
-X 模式中的内存需要通过分配器手动申请和释放，allocator 模块提供了 heap 和 arena 两种分配器
-
-```nax
-import allocator as ac
-import allocator.arena
-
-type foo_t = struct{
-    int a
-    float c
-}
-
-fn main() {
-    ptr<foo_t> f = ac.new(foo_t{a: 1, c: 1.1}) // heap 通过 malloc 分配内存
-    println(f.a, f.c)
-    ac.free(f) // 手动释放
-
-    var ar = arena.init(4096) // arena 一次性申请一块内存，从中进行分配
-    defer ar.deinit() // 统一释放
-
-    ptr<foo_t> f2 = ar.new(foo_t{a: 2, c: 2.2})
-    println(f2.a, f2.c)
-}
-```
-
-> allocator 分配的内存在 GC 堆之外，GC 不会扫描，所以在 .n 中不要把 string、vec 这类由 GC 管理的值存放其中。
-
-vec 和 string 通过 alloc 创建，使用完毕后需要调用 deinit 释放
-
-```nax
-import allocator as ac
-
-fn main() {
-    var list = vec<int>.alloc(&ac.heap, 0, 3) // 默认值是 0，长度是 3
-    defer list.deinit()
-    list[0] = 12
-    list.push(100) // 容量不足时通过分配器扩容
-    println(list.len(), list[0], list[3])
-
-    string lit = 'hello'
-    var s = string.alloc(&ac.heap, lit.ref(), lit.len()) // 拷贝一份字符串
-    defer s.deinit()
-    println(s, s.len())
-}
-```
-
-.n 调用 .x 可以直接通过函数调用
-
-```nax
-// calc.x
-pub fn square(int n):int {
-    return n * n
-}
-
-// main.n
-import 'calc.x'
-
-fn main() {
-    println(calc.square(12)) // 144
-}
-```
-
-.x 调用 .n 只能通过 go 启动协程，通过返回的 future 获取结果
-
-```nax
-// util.n
-pub fn sum(int n):int {
-    int total = 0
-    for int i = 1; i <= n; i += 1 {
-        total += i
-    }
-    return total
-}
-
-// main.x
-import 'util.n'
-
-fn main() {
-    var n = util.sum(100) // x .x 不能直接调用 .n 中的函数
-
-    var fu = go util.sum(100) // v
-    var total = fu.await() catch e {
-        -1
-    }
-    fu.deinit() // .x 中 go 返回的 future 在 GC 堆之外，使用完毕后需要手动释放
-    println(total) // 5050
-}
-```
-
-go 的参数和返回值不能包含 GC 管理的类型，也不能用来启动 .x 中的函数
-
-```nax
-// util.n
-pub fn size(string s):int {
-    return s.len()
-}
-
-pub fn add(int a, int b):int {
-    return a + b
-}
-
-// main.x
-import 'util.n'
-
-fn work() {
-}
-
-fn main() {
-    var fu = go util.add(1, 2) // v
-    var fu2 = go util.size('nax') // x 参数和返回值不能是 string、vec、map 这类由 GC 管理的类型
-    var fu3 = go work() // x go 只能启动 .n 中的函数
-}
-```
-
-不支持的语法会在编译时报错
-
-```nax
-fn work() {
-}
-
-fn main() {
-    [int] list = [1, 2, 3] // x 不支持 vec 字面量，需要使用 vec<int>.alloc 创建
-    var ch = chan<int>.new() // x 不支持 chan
-    var f = work // x 不支持将函数作为值使用
-    int a = 1
-    var f2 = fn() { // x 不支持捕获变量的闭包
-        println(a)
-    }
-}
-```
-
-> 在 .x 中可以直接使用 libc 和 allocator 模块，其他标准库模块都是 .n 文件。
-
-> new、字符串拼接和 map 暂时不能在 .x 中使用，它们可以通过编译，但是运行时会崩溃。
-
-## 可移植汇编
-
-.x 文件中可以使用 asm 声明汇编函数，函数体中每一行是一条指令，写入的目标在 = 左边，读取的操作数在 = 右边。同一份代码可以编译到 arm64、amd64 和 riscv64
-
-```nax
-asm dot(ptr<[f64;4]> a, ptr<[f64;4]> b, u64 n):f64 {
-    f64 acc = 0.0
-    u64 i = 0
-loop:
-    BUGE i, n, done // i >= n 时跳转到 done
-    f64 x = LD [a + i * 8] // 读取内存
-    f64 y = LD [b + i * 8]
-    p = FMUL x, y // p 的类型由 x、y 推导为 f64
-    acc = FADD acc, p
-    i = ADD i, 1
-    JMP loop
-done:
-    RET acc
-}
-
-fn main() {
-    [f64;4] a = [1.0, 2.0, 3.0, 4.0]
-    [f64;4] b = [5.0, 6.0, 7.0, 8.0]
-    println(dot(&a, &b, 4)) // 70.000000
-}
-```
-
-变量由寄存器分配器分配寄存器，内存只能通过 LD、ST、LEA 访问，地址写法是 `[base + index * scale + disp]`
-
-```nax
-asm swap_first(ptr<[i64;2]> p) {
-    i64 a = LD [p]
-    i64 b = LD [p + 8]
-    [p] = ST b // 写入内存，地址同样写在 = 左边
-    [p + 8] = ST a
-    RET
-}
-```
-
-支持的指令
-
-| 类别   | 指令                                                                   |
-| ---- | -------------------------------------------------------------------- |
-| 数据   | MOV、LD、ST、LEA                                                       |
-| 整数运算 | ADD、SUB、MUL、SDIV、UDIV、SREM、UREM、NEG                                 |
-| 浮点运算 | FADD、FSUB、FMUL、FDIV、FNEG                                             |
-| 位运算  | AND、OR、XOR、NOT、SHL、SHR、SAR                                         |
-| 类型转换 | SEXT、UEXT、TRUNC、FEXT、FTRUNC、FTOSI、FTOUI、SITOF、UITOF、BITCAST       |
-| 比较置位 | SEQ、SNE、SLT、SLE、SGT、SGE、ULT、ULE、UGT、UGE，浮点比较加 F 前缀，如 FSLT         |
-| 跳转   | JMP、BEQ、BNE、BLT、BLE、BGT、BGE、BULT、BULE、BUGT、BUGE，浮点比较加 F 前缀，如 FBLT |
-| 向量   | VLD、VST、VADD、VSUB、VMUL、VDIV、VAND、VOR、VXOR                           |
-| 其他   | CALL、RET、NOP                                                        |
-
-> 每一行只能写一条指令，`acc = FADD acc, (FMUL x, y)` 这样的嵌套写法不被支持。
-
-寄存器可以直接通过名字使用，R0..R11 和 S0..S11 存放整数，其中 S 寄存器在函数调用之后保持不变，F0..F11 存放浮点数，V0..V11 存放向量，SP 和 FP 是栈指针和帧指针。当前架构没有这么多寄存器时，超出的部分按照变量处理。
-
-向量类型由元素类型和元素个数组成，如 f32x4、f64x8，宽度是 128、256 或 512 位，比硬件寄存器宽的向量会拆分到多个寄存器中处理
-
-```nax
-asm scale(ptr<[f64;8]> p, i64 n):f64 {
-    ptr<[f64;8]> R0 = p // 第一次使用寄存器时声明它的类型
-    i64 S0 = n
-loop:
-    f64x8 V0 = VLD [R0]
-    V0 = VADD V0, V0
-    [R0] = VST V0
-    S0 = SUB S0, 1
-    BGT S0, 0, loop
-    f64 F0 = LD [R0]
-    RET F0
-}
-
-fn main() {
-    [f64;8] v = [1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0]
-    println(scale(&v, 3), v[7]) // 8.000000 64.000000
-}
-```
-
-> amd64 默认使用 SSE 指令，编译时添加 `--cpu x86-64-v3` 或 `--cpu x86-64-v4` 可以使用 AVX2 或 AVX-512 指令。
-
-asm 中可以直接调用函数，参数和返回值按照调用约定传递
-
-```nax
-fn square(i64 x):i64 {
-    return x * x
-}
-
-asm sum_squares(i64 a, i64 b):i64 {
-    i64 x = square(a)
-    i64 y = square(b)
-    r = ADD x, y
-    RET r
-}
-
-fn main() {
-    println(sum_squares(3, 4)) // 25
-}
-```
-
-添加 #naked 标签的 asm 函数没有栈帧，参数名就是参数所在的寄存器，适合编写不调用其他函数的小函数
-
-```nax
-#naked
-asm add2(i64 a, i64 b):i64 {
-    a = ADD a, b
-    RET a // 将 a 放入返回值寄存器后返回
-}
-```
-
-### inst
-
-asm 没有提供的指令可以通过 inst 声明。括号中是指令读取的操作数，冒号后面的括号中是指令改写的寄存器，函数体在编译时执行，返回这条指令的机器码。inst 必须通过 #target 指定架构，调用方式和内置指令一致
-
-```nax
-// 计算 a * b 的高 64 位
-#target arm64
-inst MULH(reg a, reg b):(reg hi) -> {
-    // umulh hi, a, b
-    return 0x9bc07c00 | (b.id << 16) | (a.id << 5) | hi.id
-}
-
-#target amd64
-inst MULH(amd64.RAX a, reg b):(amd64.RDX hi, amd64.RAX _) -> {
-    // mul b: rdx:rax = rax * b
-    u8 rex = (0x48 | (b.id >> 3)) as u8
-    u8 modrm = (0xe0 | (b.id & 7)) as u8
-    return [rex, 0xf7, modrm]
-}
-
-asm mul_high(u64 a, u64 b):u64 {
-    u64 h = MULH a, b // v
-    u64 h2 = @MULH(a, b) // x inst 只能像指令一样调用
-    RET h
-}
-
-fn main() {
-    println(mul_high(0xffffffffffffffff, 3), mul_high(0x10000000000, 0x10000000000)) // 2 65536
-}
-```
-
-操作数的种类有 reg、reg32、reg64、freg、vreg、imm、mem、label，也可以是具体的寄存器，如 amd64.RAX。函数体中通过 `.id` 读取寄存器的编号，`.size` 读取寄存器的字节数，`.val` 读取立即数的值。
-
-> 改写的寄存器不会和读取的寄存器共用，写成同一个具体寄存器的除外，如 MULH 中的 amd64.RAX。名字写 _ 表示这个寄存器会被改写，但是不需要结果。
-
-宏也可以在 asm 中使用，展开后是若干条指令，调用时也可以像指令一样书写
-
-```nax
-macro inc_twice(reg x) -> quote {
-    $x = ADD $x, 1
-    $x = ADD $x, 1
-}
-
-asm f(i64 a):i64 {
-    inc_twice a // 等价于 @inc_twice(a)
-    RET a
-}
-
-fn main() {
-    println(f(1)) // 3
-}
-```
+- nax 编程语言是基于协作式调度的，当调用阻塞的 c 函数，如 sleep、read、write 等，会导致 nax 调度器阻塞。调度器阻塞会导致其他协程无法运行，并且无法进行 GC 处理
+- 如果需要向 C 语言传入回调函数，回调函数必须定义在 `.x` 文件中（且不能捕获外层变量）。不支持从 C 代码直接回调 `.n` 函数，因为 `.n` 函数依赖协程与 GC 运行时环境
 
 ## 格式化
 
-nax fmt 工具还未进行开发，所以需要进行一些简单的编写约定。
+nax 内置了 `nax fmt` 格式化工具，可以直接格式化源码或检查格式：
+
+```sh
+nax fmt -w main.n        # 就地格式化文件
+nax fmt --check src/     # 检查目录中文件是否符合规范
+nax fmt --diff main.n    # 查看格式化差异
+```
+
+常用的编写约定如下：
 
 ```nax
 var bar = '' // stmt 结尾不需要携带 ; 
@@ -3083,14 +2897,13 @@ match a {
 - const - 常量定义
 - type - 类型定义
 - fn - 函数定义
+- mod - 目录模块声明
 - import - 导入模块
 - pub - 声明对外可见
 - errdef - 错误定义
 - test - 测试声明
 - new - 创建实例
 - macro - 宏定义
-- asm - 汇编函数定义
-- inst - 指令定义
 
 控制流关键字
 - if, else, else if

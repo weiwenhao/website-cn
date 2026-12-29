@@ -65,7 +65,7 @@ const PILLARS = [
   {
     code: "3",
     title: "高性能",
-    text: "高性能 GC 实现、高性能共享栈协程实现、基于 libuv 的网络 IO、使用纯 C 实现的 runtime",
+    text: "原生机器码直编、可移植可扩展汇编、零开销 C FFI 与共享栈协程，兼具极速编译与极致执行效率",
   },
 ];
 
@@ -84,6 +84,37 @@ export function Pillars() {
 
       {/* 双运行模式对照：与上方三列同属红底开放排版，无多余底色块 */}
       <div className="grid grid-cols-1 gap-x-12 gap-y-12 lg:grid-cols-2 lg:gap-x-16">
+        <div className="border-t-2 border-[#FAFAF8]/75 pt-6">
+          <div className="flex items-baseline gap-3">
+            <span className="font-mono text-[15px] font-medium text-[#FAFAF8]">main.x</span>
+            <span aria-hidden className="font-mono text-[13px] text-[#FAFAF8]/40">
+              /
+            </span>
+            <span className="text-[13px] tracking-[0.04em] text-[#FAFAF8]/75">极致性能</span>
+          </div>
+          <h3 className="mt-5 text-[22px] font-medium leading-[1.35] tracking-normal text-[#FAFAF8]">
+            无 GC 手动内存管理
+          </h3>
+          <ul className="mt-4 space-y-2.5 text-[15px] leading-[1.85] text-[#FAFAF8]/85">
+            <li className="flex items-baseline gap-3">
+              <span className="font-mono text-[11px] text-[#FAFAF8]/50">—</span>
+              <span>可移植，可维护，可扩展汇编</span>
+            </li>
+            <li className="flex items-baseline gap-3">
+              <span className="font-mono text-[11px] text-[#FAFAF8]/50">—</span>
+              <span>无 GC、无协程调度、无运行时启动开销</span>
+            </li>
+            <li className="flex items-baseline gap-3">
+              <span className="font-mono text-[11px] text-[#FAFAF8]/50">—</span>
+              <span>
+                遵循系统 ABI，支持 C FFI 及与{" "}
+                <code className="bg-[#FAFAF8]/15 px-1.5 py-0.5 font-mono text-[12.5px] text-[#FAFAF8]">.n</code>{" "}
+                模块互调
+              </span>
+            </li>
+          </ul>
+        </div>
+
         <div className="border-t-2 border-[#FAFAF8]/75 pt-6">
           <div className="flex items-baseline gap-3">
             <span className="font-mono text-[15px] font-medium text-[#FAFAF8]">main.n</span>
@@ -111,41 +142,6 @@ export function Pillars() {
                 并调用{" "}
                 <code className="bg-[#FAFAF8]/15 px-1.5 py-0.5 font-mono text-[12.5px] text-[#FAFAF8]">.x</code> 模块
               </span>
-            </li>
-          </ul>
-        </div>
-
-        <div className="border-t-2 border-[#FAFAF8]/75 pt-6">
-          <div className="flex items-baseline gap-3">
-            <span className="font-mono text-[15px] font-medium text-[#FAFAF8]">main.x</span>
-            <span aria-hidden className="font-mono text-[13px] text-[#FAFAF8]/40">
-              /
-            </span>
-            <span className="text-[13px] tracking-[0.04em] text-[#FAFAF8]/75">极致性能</span>
-          </div>
-          <h3 className="mt-5 text-[22px] font-medium leading-[1.35] tracking-normal text-[#FAFAF8]">
-            无 GC 手动内存管理
-          </h3>
-          <ul className="mt-4 space-y-2.5 text-[15px] leading-[1.85] text-[#FAFAF8]/85">
-            <li className="flex items-baseline gap-3">
-              <span className="font-mono text-[11px] text-[#FAFAF8]/50">—</span>
-              <span>无 GC、无协程调度、无运行时启动开销</span>
-            </li>
-            <li className="flex items-baseline gap-3">
-              <span className="font-mono text-[11px] text-[#FAFAF8]/50">—</span>
-              <span>基于显式分配器（Arena / Heap）管理内存，配合 defer 释放</span>
-            </li>
-            <li className="flex items-baseline gap-3">
-              <span className="font-mono text-[11px] text-[#FAFAF8]/50">—</span>
-              <span>
-                遵循系统 ABI，支持 C FFI 及与{" "}
-                <code className="bg-[#FAFAF8]/15 px-1.5 py-0.5 font-mono text-[12.5px] text-[#FAFAF8]">.n</code>{" "}
-                模块互调
-              </span>
-            </li>
-            <li className="flex items-baseline gap-3">
-              <span className="font-mono text-[11px] text-[#FAFAF8]/50">—</span>
-              <span>可移植汇编，支持 128 到 512 位的 SIMD 向量</span>
             </li>
           </ul>
         </div>
@@ -292,8 +288,8 @@ export function Features() {
       <div className="flex flex-col border-t-2 border-[#0E0E10] bg-[#FAFAF8] p-8 sm:p-9 lg:col-span-7">
         <h3 className="text-[22px] font-medium tracking-normal text-[#0E0E10]">可移植汇编</h3>
         <p className="mt-3 text-pretty text-[15.5px] leading-[1.85] text-[#525252]">
-          在 .x 文件中直接编写汇编，支持带类型的变量、自动寄存器分配与 ABI、128 到 512 位的 SIMD 向量类型，同一份源码可以构建
-          arm64 与 amd64，并支持通过宏编码机器指令
+          在 .x 文件中直接编写汇编，支持带类型的变量、自动寄存器分配与 ABI、128 到 512 位的 SIMD 向量类型，同一份源码可构建
+          arm64、amd64 与 riscv64，并支持通过 inst 自定义机器指令
         </p>
         <div className="mt-auto space-y-4 pt-8">
           <div className="overflow-x-auto bg-[#F0F0EE] px-5 py-3">
@@ -344,6 +340,9 @@ export function UseCases() {
 }
 
 const PROJECTS = [
+  { name: "cpui-x", text: "纯 CPU 绘制的轻量原生桌面 UI 库", href: "https://github.com/weiwenhao/cpui-x" },
+  { name: "nacoo", text: "基于 cpui-x 的 macOS 启动器，体积仅 4 MB", href: "https://github.com/weiwenhao/nacoo" },
+  { name: "naxui", text: "原生 GPU 绘制的声明式 UI 框架，支持桌面与 Web", href: "https://github.com/wzzc-dev/naxui" },
   { name: "Dbdriver", text: "mysql/postgresql/redis 驱动", href: "https://github.com/weiwenhao/dbdriver" },
   { name: "API Framework", text: "RESTful API 示例，亦可作为 API 框架使用", href: "https://github.com/weiwenhao/emoji-api" },
   { name: "Parker", text: "轻量打包工具", href: "https://github.com/weiwenhao/parker" },

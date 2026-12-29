@@ -21,18 +21,13 @@ export function LandingNav() {
         <NavigationMenuItem>
           <NavigationMenuTrigger>文档</NavigationMenuTrigger>
           <NavigationMenuContent>
-            <ul className="grid w-[400px] gap-3 p-4 md:w-[500px] md:grid-cols-2 lg:w-[600px]">
-              {/* <ListItem
-                title="Get Started"
-                href="/docs/get-started"
-              >
-              </ListItem> */}
+            <ul className="grid w-[400px] gap-3 p-4 md:w-[500px] md:grid-cols-3 lg:w-[600px]">
+              <ListItem title="X Syntax" href="/docs/x-syntax">
+                X 模式语法
+              </ListItem>
 
-              <ListItem
-                title="Syntax"
-                href="/docs/syntax"
-              >
-                语法文档
+              <ListItem title="N Syntax" href="/docs/syntax">
+                N 模式语法
               </ListItem>
 
               <ListItem

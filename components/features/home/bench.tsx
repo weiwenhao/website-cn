@@ -1,6 +1,3 @@
-// 基准测试图表，数据取自 Nax README（Nax v0.7.2）。
-// fib and π are the asm mode results against the same algorithm in each language, see the benchmark repository.
-
 type Row = { name: string; value: number; label: string };
 
 type Chart = {
@@ -11,76 +8,135 @@ type Chart = {
   rows: Row[];
 };
 
-const STATS = [
-  { value: "~73", unit: "ms", label: "1 亿次 C 函数调用（sqrt）", note: "Go 约 2,178 ms" },
-  { value: "~969", unit: "MB", label: "100 万协程的内存峰值", note: "Go 约 2,580 MB" },
-  { value: "~104,000", unit: "req/s", label: "HTTP 服务", note: "Go 约 90,000，Node.js 约 66,000" },
-];
+type ModeGroup = {
+  mode: "x" | "n";
+  title: string;
+  gridClass: string;
+  charts: Chart[];
+};
 
-const CHARTS: Chart[] = [
+const GROUPS: ModeGroup[] = [
   {
-    id: "http",
-    title: "HTTP 服务（req/s）",
-    unit: "每秒请求数",
-    better: "越高越好",
-    rows: [
-      { name: "Nax", value: 104000, label: "~104,000" },
-      { name: "Go", value: 90000, label: "~90,000" },
-      { name: "Node.js", value: 66000, label: "~66,000" },
+    mode: "x",
+    title: "X 模式",
+    gridClass: "grid-cols-1 gap-x-10 gap-y-10 md:grid-cols-2 lg:grid-cols-3",
+    charts: [
+      {
+        id: "nacoo-size",
+        title: "程序体积",
+        unit: "MB",
+        better: "越低越好",
+        rows: [
+          { name: "Nax", value: 3.6, label: "~3.6 MB" },
+          { name: "Rust", value: 4.8, label: "~4.8 MB" },
+          { name: "Swift", value: 20.7, label: "~20.7 MB" },
+        ],
+      },
+      {
+        id: "nacoo-memory",
+        title: "运行时内存",
+        unit: "MB",
+        better: "越低越好",
+        rows: [
+          { name: "Nax", value: 17.1, label: "~17.1 MB" },
+          { name: "Rust", value: 17.4, label: "~17.4 MB" },
+          { name: "Swift", value: 56.3, label: "~56.3 MB" },
+        ],
+      },
+      {
+        id: "nacoo-compile",
+        title: "编译时间",
+        unit: "秒",
+        better: "越低越好",
+        rows: [
+          { name: "Nax", value: 2.0, label: "~2.0 s" },
+          { name: "Rust", value: 66.4, label: "~66.4 s" },
+          { name: "Swift", value: 205.6, label: "~205.6 s" },
+        ],
+      },
+      {
+        id: "nacoo-startup",
+        title: "启动耗时",
+        unit: "毫秒",
+        better: "越低越好",
+        rows: [
+          { name: "Nax", value: 119, label: "~119 ms" },
+          { name: "Rust", value: 122, label: "~122 ms" },
+          { name: "Swift", value: 360, label: "~360 ms" },
+        ],
+      },
+      {
+        id: "fib",
+        title: "Fibonacci(45)",
+        unit: "毫秒",
+        better: "越低越好",
+        rows: [
+          { name: "Nax", value: 482.1, label: "~482 ms" },
+          { name: "Rust", value: 538.8, label: "~539 ms" },
+          { name: "C", value: 551.8, label: "~552 ms" },
+          { name: "Go", value: 824.6, label: "~825 ms" },
+        ],
+      },
+      {
+        id: "pi",
+        title: "计算 π，10 亿次（SIMD）",
+        unit: "毫秒",
+        better: "越低越好",
+        rows: [
+          { name: "Nax SIMD", value: 139.3, label: "~139 ms" },
+          { name: "C SIMD", value: 203.7, label: "~204 ms" },
+          { name: "Rust SIMD", value: 216.1, label: "~216 ms" },
+          { name: "Go", value: 294.8, label: "~295 ms" },
+        ],
+      },
     ],
   },
   {
-    id: "coroutine-time",
-    title: "100 万协程：创建耗时",
-    unit: "毫秒",
-    better: "越低越好",
-    rows: [
-      { name: "Nax", value: 559, label: "~559 ms" },
-      { name: "Go", value: 1035, label: "~1,035 ms" },
-    ],
-  },
-  {
-    id: "coroutine-memory",
-    title: "100 万协程：内存峰值",
-    unit: "MB",
-    better: "越低越好",
-    rows: [
-      { name: "Nax", value: 969, label: "~969 MB" },
-      { name: "Go", value: 2580, label: "~2,580 MB" },
-    ],
-  },
-  {
-    id: "ffi",
-    title: "1 亿次 C 函数调用（sqrt）",
-    unit: "毫秒",
-    better: "越低越好",
-    rows: [
-      { name: "Nax", value: 73, label: "~73 ms" },
-      { name: "Go", value: 2178, label: "~2,178 ms" },
-    ],
-  },
-  {
-    id: "fib",
-    title: "Fibonacci(45)",
-    unit: "毫秒",
-    better: "越低越好",
-    rows: [
-      { name: "Nax", value: 482.1, label: "~482 ms" },
-      { name: "Rust", value: 538.8, label: "~539 ms" },
-      { name: "C", value: 551.8, label: "~552 ms" },
-      { name: "Go", value: 824.6, label: "~825 ms" },
-    ],
-  },
-  {
-    id: "pi",
-    title: "计算 π，10 亿次",
-    unit: "毫秒",
-    better: "越低越好",
-    rows: [
-      { name: "Nax SIMD", value: 139.3, label: "~139 ms" },
-      { name: "C SIMD", value: 203.7, label: "~204 ms" },
-      { name: "Rust SIMD", value: 216.1, label: "~216 ms" },
-      { name: "Go", value: 294.8, label: "~295 ms" },
+    mode: "n",
+    title: "N 模式",
+    gridClass: "grid-cols-1 gap-x-10 gap-y-10 md:grid-cols-2",
+    charts: [
+      {
+        id: "http",
+        title: "HTTP 服务（req/s）",
+        unit: "每秒请求数",
+        better: "越高越好",
+        rows: [
+          { name: "Nax", value: 104000, label: "~104,000" },
+          { name: "Go", value: 90000, label: "~90,000" },
+          { name: "Node.js", value: 66000, label: "~66,000" },
+        ],
+      },
+      {
+        id: "coroutine-time",
+        title: "100 万协程：创建耗时",
+        unit: "毫秒",
+        better: "越低越好",
+        rows: [
+          { name: "Nax", value: 559, label: "~559 ms" },
+          { name: "Go", value: 1035, label: "~1,035 ms" },
+        ],
+      },
+      {
+        id: "coroutine-memory",
+        title: "100 万协程：内存峰值",
+        unit: "MB",
+        better: "越低越好",
+        rows: [
+          { name: "Nax", value: 969, label: "~969 MB" },
+          { name: "Go", value: 2580, label: "~2,580 MB" },
+        ],
+      },
+      {
+        id: "ffi",
+        title: "1 亿次 C 函数调用（sqrt）",
+        unit: "毫秒",
+        better: "越低越好",
+        rows: [
+          { name: "Nax", value: 73, label: "~73 ms" },
+          { name: "Go", value: 2178, label: "~2,178 ms" },
+        ],
+      },
     ],
   },
 ];
@@ -90,9 +146,9 @@ function BarChart({ chart }: { chart: Chart }) {
   return (
     <figure aria-labelledby={`bench-${chart.id}`} className="relative border-t border-[#FAFAF8]/15 pt-5">
       <figcaption>
-        <h3 id={`bench-${chart.id}`} className="text-[15px] font-medium text-[#FAFAF8]">
+        <h4 id={`bench-${chart.id}`} className="text-[15px] font-medium text-[#FAFAF8]">
           {chart.title}
-        </h3>
+        </h4>
       </figcaption>
 
       <div aria-hidden="true" className="mt-6 space-y-3.5">
@@ -149,41 +205,39 @@ function BarChart({ chart }: { chart: Chart }) {
 
 export function Benchmarks() {
   return (
-    <div>
-      <dl className="grid grid-cols-1 gap-8 md:grid-cols-3 lg:gap-10">
-        {STATS.map((s) => (
-          <div key={s.label} className="min-w-0 border-t-2 border-[#FAFAF8]/85 pt-5">
-            <dt className="text-[13.5px] text-[#FAFAF8]/55">{s.label}</dt>
-            <dd className="mt-4">
-              <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
-                <span className="font-sans text-[42px] font-light leading-none tracking-[-0.04em] tabular-nums text-nax-red lg:text-[50px]">
-                  {s.value}
-                </span>
-                <span className="font-mono text-[14px] text-[#FAFAF8]/60">{s.unit}</span>
-              </div>
-              <div className="mt-3 text-[14px] text-[#FAFAF8]/50">{s.note}</div>
-            </dd>
+    <div className="space-y-16">
+      {GROUPS.map((group) => (
+        <div key={group.mode}>
+          <h3 className="border-t-2 border-[#FAFAF8]/85 pt-5 text-[18px] font-medium text-[#FAFAF8]">
+            {group.title}
+          </h3>
+
+          <div className={`mt-8 grid ${group.gridClass}`}>
+            {group.charts.map((chart) => (
+              <BarChart key={chart.id} chart={chart} />
+            ))}
           </div>
-        ))}
-      </dl>
+        </div>
+      ))}
 
-      <div className="mt-14 grid grid-cols-1 gap-x-10 gap-y-10 md:grid-cols-2 lg:grid-cols-3">
-        {CHARTS.map((chart) => (
-          <BarChart key={chart.id} chart={chart} />
-        ))}
-      </div>
-
-      <p className="mt-12 border-t border-[#FAFAF8]/[0.12] pt-5 text-[13px] leading-[1.9] text-[#FAFAF8]/50">
-        测试环境：Linux 虚拟机（aarch64，Apple M4）。
-        <br className="hidden sm:inline" />
-        完整数据与测试方法见{" "}
+      <p className="border-t border-[#FAFAF8]/[0.12] pt-5 text-[13px] leading-[1.9] text-[#FAFAF8]/50">
+        测试环境：Apple M4。数据来源：
+        <a
+          href="https://github.com/weiwenhao/nacoo/tree/main/benchmark"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="text-[#FAFAF8]/80 underline underline-offset-4 transition-colors hover:text-nax-red"
+        >
+          nacoo
+        </a>
+        、
         <a
           href="https://github.com/nature-lang/benchmark"
           target="_blank"
           rel="noopener noreferrer"
           className="text-[#FAFAF8]/80 underline underline-offset-4 transition-colors hover:text-nax-red"
         >
-          benchmark 仓库
+          benchmark
         </a>
         。
       </p>
