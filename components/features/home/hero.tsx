@@ -52,11 +52,11 @@ export function Hero() {
               style={rise(1)}
               className={`nax-rise mt-9 max-w-[30em] text-pretty text-[18.5px] leading-[1.9] transition-colors duration-500 sm:text-[19.5px] sm:leading-[1.9] ${t.text}`}
             >
-              通用系统型编程语言与编译器，期望用
+              渐进式通用编程语言，从 GC 到可移植汇编，从应用开发到系统编程，以
               <span className={`whitespace-nowrap font-semibold transition-colors duration-500 ${t.strong}`}>
                 简洁优雅
               </span>
-              的方式构建高性能、安全可靠、跨平台软件。
+              的方式构建高性能、跨平台软件。
             </p>
 
             <div style={rise(2)} className="nax-rise mt-10 flex flex-wrap items-center gap-3">

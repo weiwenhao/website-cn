@@ -6,7 +6,7 @@ import { ibmPlexMono, outfit } from "@/lib/fonts";
 
 export const metadata: Metadata = {
   title: "Nax 编程语言",
-  description: "通用系统型编程语言与编译器，用简洁优雅的方式构建高性能、安全可靠、跨平台软件",
+  description: "渐进式通用编程语言，从 GC 到可移植汇编，从应用开发到系统编程，以简洁优雅的方式构建高性能、跨平台软件。",
 };
 
 export default function RootLayout({

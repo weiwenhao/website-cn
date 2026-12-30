@@ -189,7 +189,7 @@ const ASM_ROWS = [
 ];
 
 const TYPE_TOKENS = ["generics", "enum", "tagged union", "interface", "nullable(?)", "errable(!)"];
-const TOOL_TOKENS = ["npkg", "lsp", "nax fmt", "test"];
+const TOOL_TOKENS = ["npkg", "test"];
 
 export function Features() {
   return (
@@ -252,8 +252,8 @@ export function Features() {
       <div className="flex flex-col border-t-2 border-[#0E0E10] bg-[#FAFAF8] p-8 sm:p-9 lg:col-span-6">
         <h3 className="text-[22px] font-medium tracking-normal text-[#0E0E10]">类型系统与开发工具</h3>
         <p className="mt-3 text-pretty text-[15px] leading-[1.85] text-[#525252]">
-          完善的类型系统，支持 generics、enum、tagged union、interface、nullable(?)、errable(!)。集中式包管理系统
-          npkg、编辑器 lsp 支持、nax fmt，并支持直接在源码文件中编写测试
+          完善的类型系统，支持 generics、enum、tagged union、interface、nullable(?)、errable(!)。内置包管理 npkg，test
+          作为一等公民，直接在源码文件中编写测试
         </p>
         <div className="mt-auto space-y-4 pt-8">
           <div className="flex flex-wrap gap-1.5">
@@ -340,13 +340,24 @@ export function UseCases() {
 }
 
 const PROJECTS = [
-  { name: "cpui-x", text: "纯 CPU 绘制的轻量原生桌面 UI 库", href: "https://github.com/weiwenhao/cpui-x" },
-  { name: "Nacoo", text: "基于 cpui-x 的 macOS 启动器，体积仅 4 MB", href: "https://github.com/weiwenhao/nacoo" },
-  { name: "naxui", text: "原生 GPU 绘制的声明式 UI 框架，支持桌面与 Web", href: "https://github.com/wzzc-dev/naxui" },
-  { name: "Dbdriver", text: "mysql/postgresql/redis 驱动", href: "https://github.com/weiwenhao/dbdriver" },
+  {
+    name: "Nacoo",
+    text: "基于 CPUI-X 的 macOS 原生启动器，程序体积 3.7 MB，运行内存 11.8 MB，全量编译 1.1 s",
+    href: "https://github.com/weiwenhao/nacoo",
+  },
+  {
+    name: "CPUI-X",
+    text: "纯 CPU 绘制的跨平台原生桌面 UI 库，46 个界面平均 20,200 FPS",
+    href: "https://github.com/weiwenhao/cpui-x",
+  },
+  {
+    name: "NaxUI",
+    text: "原生 GPU 绘制的声明式 UI 框架，支持桌面与 Web",
+    href: "https://github.com/wzzc-dev/naxui",
+  },
+  { name: "Dbdriver", text: "MySQL / PostgreSQL / Redis 数据库驱动", href: "https://github.com/weiwenhao/dbdriver" },
   { name: "API Framework", text: "RESTful API 示例，亦可作为 API 框架使用", href: "https://github.com/weiwenhao/emoji-api" },
-  { name: "Parker", text: "轻量打包工具", href: "https://github.com/weiwenhao/parker" },
-  { name: "Llama.n", text: "Llama2 模型 nax 语言实现", href: "https://github.com/weiwenhao/llama.n" },
+  { name: "Llama.n", text: "Llama 2 模型推理实现", href: "https://github.com/weiwenhao/llama.n" },
   { name: "Tetris Game", text: "俄罗斯方块游戏，适用于 macOS", href: "https://github.com/weiwenhao/tetris" },
   { name: "Playground Server", text: "Playground 服务端 API 实现", href: "https://github.com/weiwenhao/playground" },
 ];

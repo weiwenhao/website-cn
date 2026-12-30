@@ -23,9 +23,11 @@ const MAIN_LINKS = [
 ];
 
 const PROJECT_LINKS = [
+  { title: 'Nacoo', href: 'https://github.com/weiwenhao/nacoo' },
+  { title: 'CPUI-X', href: 'https://github.com/weiwenhao/cpui-x' },
+  { title: 'NaxUI', href: 'https://github.com/wzzc-dev/naxui' },
   { title: 'Dbdriver', href: 'https://github.com/weiwenhao/dbdriver' },
   { title: 'API Framework', href: 'https://github.com/weiwenhao/emoji-api' },
-  { title: 'Parker', href: 'https://github.com/weiwenhao/parker' },
   { title: 'Llama.n', href: 'https://github.com/weiwenhao/llama.n' },
   { title: 'Tetris Game', href: 'https://github.com/weiwenhao/tetris' },
   { title: 'Playground Server', href: 'https://github.com/weiwenhao/playground' },

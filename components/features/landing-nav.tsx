@@ -67,12 +67,36 @@ export function LandingNav() {
           <NavigationMenuContent>
             <ul className="grid w-[400px] gap-3 p-4 md:w-[500px] md:grid-cols-2 lg:w-[600px]">
               <ListItem
+                title="Nacoo"
+                href="https://github.com/weiwenhao/nacoo"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                基于 CPUI-X 的 macOS 原生启动器，程序体积 3.7 MB
+              </ListItem>
+              <ListItem
+                title="CPUI-X"
+                href="https://github.com/weiwenhao/cpui-x"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                纯 CPU 绘制的跨平台原生桌面 UI 库，平均 20,200 FPS
+              </ListItem>
+              <ListItem
+                title="NaxUI"
+                href="https://github.com/wzzc-dev/naxui"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                原生 GPU 绘制的声明式 UI 框架，支持桌面与 Web
+              </ListItem>
+              <ListItem
                 title="Dbdriver"
                 href="https://github.com/weiwenhao/dbdriver"
                 target="_blank"
                 rel="noopener noreferrer"
               >
-                mysql/postgresql/redis 驱动
+                MySQL / PostgreSQL / Redis 数据库驱动
               </ListItem>
               <ListItem
                 title="API Framework"
@@ -80,15 +104,7 @@ export function LandingNav() {
                 target="_blank"
                 rel="noopener noreferrer"
               >
-                虽然是 RESTful api example, 但可以作为 api framework 使用
-              </ListItem>
-              <ListItem
-                title="Parker"
-                href="https://github.com/weiwenhao/parker"
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                轻量打包工具
+                RESTful API 示例，亦可作为 API 框架使用
               </ListItem>
               <ListItem
                 title="Llama.n"
@@ -96,7 +112,7 @@ export function LandingNav() {
                 target="_blank"
                 rel="noopener noreferrer"
               >
-                Llama2 模型 nax 语言实现
+                Llama 2 模型推理实现
               </ListItem>
               <ListItem
                 title="Tetris Game"
