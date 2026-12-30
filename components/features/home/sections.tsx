@@ -341,7 +341,7 @@ export function UseCases() {
 
 const PROJECTS = [
   { name: "cpui-x", text: "纯 CPU 绘制的轻量原生桌面 UI 库", href: "https://github.com/weiwenhao/cpui-x" },
-  { name: "nacoo", text: "基于 cpui-x 的 macOS 启动器，体积仅 4 MB", href: "https://github.com/weiwenhao/nacoo" },
+  { name: "Nacoo", text: "基于 cpui-x 的 macOS 启动器，体积仅 4 MB", href: "https://github.com/weiwenhao/nacoo" },
   { name: "naxui", text: "原生 GPU 绘制的声明式 UI 框架，支持桌面与 Web", href: "https://github.com/wzzc-dev/naxui" },
   { name: "Dbdriver", text: "mysql/postgresql/redis 驱动", href: "https://github.com/weiwenhao/dbdriver" },
   { name: "API Framework", text: "RESTful API 示例，亦可作为 API 框架使用", href: "https://github.com/weiwenhao/emoji-api" },
