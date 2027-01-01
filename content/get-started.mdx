@@ -1,39 +1,12 @@
+import { InstallCommand } from '@/components/features/install-command'
+
 # 快速开始
-
-## 特性
-
-- 轻量、简洁、一致性的语法设计，轻松掌握并快速上手使用
-- 强类型、静态分析与编译、内存安全，用 errdef 与 catch 把错误当作值处理，轻松编写安全可靠的软件
-- 双运行模式：`.n` 文件使用 GC 与共享栈协程，`.x` 文件无 GC 和运行时开销，通过显式分配器管理内存并支持可移植汇编
-- 内置并发原语 go/future/channel/select
-- 直接编译为目标平台的机器码，不依赖 LLVM，内置汇编器与 ELF/Mach-O/COFF 链接器，支持交叉编译
-- 完善的类型系统，支持 generics、enum、tagged union、interface、nullable(?)、errable(!)
-- 编译期卫生宏（`macro`）与自定义汇编指令（`inst`）
-- 高性能 GC 实现，具有非常短暂的 STW (Stop The World)
-- 高性能内存分配器实现（Linux 上使用 mimalloc，N 模式使用类 tcmalloc GC 分配器）
-- 高性能共享栈协程实现，每秒能够进行数百万次的协程切换
-- 基于 libuv 实现的高性能 IO
-- 纯 C 实现的高性能 runtime 和编译器
-- 内置数据结构 vec/string/map/set/tup 和常用标准库实现
-- 函数调用遵守 system ABI，内置 libc，无性能损耗调用 C 标准库函数
-- 原生测试（`nax test`）与内置包管理（`npkg`）
-  
-
-## 概况
-nax 编程语言已经达到早期可用版本，核心语法已基本稳定，`.x` 无 GC 模式、编译期宏与可移植汇编均已可用。待完成的关键特性有 LLM 编码适配、C target 和 WASM 3.0 target。
-
-当前版本编译目标平台包含 linux_amd64、linux_arm64、linux_riscv64、darwin_amd64、darwin_arm64、windows_amd64。
-
-nax 包含一组测试用例和标准库用来测试基本功能和语法的可用性，包含一组中小型项目测试整体可用性，还未经过大型的项目测试。
-
 
 ## 安装
 
-在 macOS 和 Linux 上运行：
+在 macOS 和 Linux 上运行以下命令即可安装 Nax：
 
-```sh
-curl -fsSL https://naxlang.org/install | bash
-```
+<InstallCommand variant="docs" />
 
 nax 会安装到 `~/.nax`，并将 `~/.nax/bin` 加入 PATH。重新打开终端，运行 `nax -v` 查看版本，运行 `nax -h` 查看帮助：
 
@@ -58,9 +31,9 @@ nax/
 └── std
 ```
 
-## hello world
+## Hello World
 
-创建 main.n 文件
+创建 `main.n` 文件：
 
 ```nax  
 import fmt  
@@ -70,33 +43,58 @@ fn main() {
 }  
 ```
 
-编译并运行编二进制文件 main
+编译并运行二进制文件 `main`：
 
 ```sh
 > nax build main.n && ./main
 hello nax
 ```
 
-指定编译目标平台与架构 
+指定编译目标平台与架构：
 
 ```sh
 > nax build --target darwin_amd64 main.n
 > nax build --target windows_amd64 main.n   # 生成 main.exe，无需外部链接器或 Windows SDK
 ```
 
-指定输出二进制文件名称为 hello
+指定输出二进制文件名称为 `hello`：
 
 ```sh
 > nax build -o hello main.n
 ```
 
-常用子命令
+常用子命令：
 
 ```sh
 > nax test main.n              # 运行源码中的 test 块
 > nax update                   # 更新到最新版本
 ```
 
+## 特性
+
+- 轻量、简洁、一致性的语法设计，轻松掌握并快速上手使用
+- 强类型、静态分析与编译、内存安全，用 errdef 与 catch 把错误当作值处理，轻松编写安全可靠的软件
+- 双运行模式：`.n` 文件使用 GC 与共享栈协程，`.x` 文件无 GC 和运行时开销，通过显式分配器管理内存并支持可移植汇编
+- 内置并发原语 go/future/channel/select
+- 直接编译为目标平台的机器码，不依赖 LLVM，内置汇编器与 ELF/Mach-O/COFF 链接器，支持交叉编译
+- 完善的类型系统，支持 generics、enum、tagged union、interface、nullable(?)、errable(!)
+- 编译期卫生宏（`macro`）与自定义汇编指令（`inst`）
+- 高性能 GC 实现，具有非常短暂的 STW (Stop The World)
+- 高性能内存分配器实现（Linux 上使用 mimalloc，N 模式使用类 tcmalloc GC 分配器）
+- 高性能共享栈协程实现，每秒能够进行数百万次的协程切换
+- 基于 libuv 实现的高性能 IO
+- 纯 C 实现的高性能 runtime 和编译器
+- 内置数据结构 vec/string/map/set/tup 和常用标准库实现
+- 函数调用遵守 system ABI，内置 libc，无性能损耗调用 C 标准库函数
+- 原生测试（`nax test`）与内置包管理（`npkg`）
+
+## 概况
+
+nax 编程语言已经达到早期可用版本，核心语法已基本稳定，`.x` 无 GC 模式、编译期宏与可移植汇编均已可用。待完成的关键特性有 LLM 编码适配、C target 和 WASM 3.0 target。
+
+当前版本编译目标平台包含 linux_amd64、linux_arm64、linux_riscv64、darwin_amd64、darwin_arm64、windows_amd64。
+
+nax 包含一组测试用例和标准库用来测试基本功能和语法的可用性，包含一组中小型项目测试整体可用性，还未经过大型的项目测试。
 
 ## 项目示例
 
@@ -110,7 +108,7 @@ hello nax
 - [Playground Server](https://github.com/weiwenhao/playground)：Playground 服务端 API 实现
 - [更多语法示例](https://github.com/naxlang/nax/tree/master/tests/features/cases)
 
-##  深入学习
+## 深入学习
 
 N 模式语法 [https://naxlang.org/cn/docs/syntax](https://naxlang.org/cn/docs/syntax)
 

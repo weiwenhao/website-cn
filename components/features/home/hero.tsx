@@ -3,6 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { CodeBlock, type Mode } from "@/components/features/code-block";
+import { InstallCommand } from "@/components/features/install-command";
 
 // Hero entrance helper; the keyframes live in globals.css.
 const rise = (i: number) => ({ "--i": i }) as React.CSSProperties;
@@ -50,7 +51,7 @@ export function Hero() {
 
             <p
               style={rise(1)}
-              className={`nax-rise mt-9 max-w-[30em] text-pretty text-[18.5px] leading-[1.9] transition-colors duration-500 sm:text-[19.5px] sm:leading-[1.9] ${t.text}`}
+              className={`nax-rise mt-7 max-w-[30em] text-pretty text-[18.5px] leading-[1.9] transition-colors duration-500 sm:text-[19.5px] sm:leading-[1.9] ${t.text}`}
             >
               渐进式通用编程语言，从 GC 到可移植汇编，从应用开发到系统编程，以
               <span className={`whitespace-nowrap font-semibold transition-colors duration-500 ${t.strong}`}>
@@ -59,7 +60,11 @@ export function Hero() {
               的方式构建高性能、跨平台软件。
             </p>
 
-            <div style={rise(2)} className="nax-rise mt-10 flex flex-wrap items-center gap-3">
+            <div style={rise(2)} className="nax-rise mt-8 max-w-[30rem]">
+              <InstallCommand theme={mode === "x" ? "dark" : "light"} />
+            </div>
+
+            <div style={rise(3)} className="nax-rise mt-5 flex flex-wrap items-center gap-3">
               <Link
                 href="/docs/get-started"
                 className="inline-flex h-12 items-center gap-2 border border-nax-red bg-nax-red px-7 text-[15px] font-medium text-white transition hover:border-[#D43835] hover:bg-[#D43835] active:scale-[0.98]"
@@ -76,7 +81,7 @@ export function Hero() {
             </div>
           </div>
 
-          <div style={rise(3)} className="nax-rise min-w-0 lg:col-span-7">
+          <div style={rise(4)} className="nax-rise min-w-0 lg:col-span-7">
             <CodeBlock mode={mode} onModeChange={setMode} />
           </div>
         </div>

@@ -9,7 +9,7 @@ import { LandingNav } from "@/components/features/landing-nav";
 import { LanguageSwitcher } from "@/components/features/language-switcher";
 
 const DOC_LINKS = [
-  { title: '快速开始', href: '/docs/get-started' },
+  { title: '安装与快速开始', href: '/docs/get-started' },
   { title: 'X 模式语法', href: '/docs/x-syntax' },
   { title: 'N 模式语法', href: '/docs/syntax' },
   { title: '标准库文档', href: '/stds' },
